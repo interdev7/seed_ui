@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.30.4
+
+### Fixed
+
+- `Select` with search (`SelectMode.tags`, `showSearch`): tapping it on a
+  phone brought the keyboard up and took it straight back down. The page
+  scrolled to keep the field above the keyboard, the dropdown took that for
+  the reader scrolling away and closed, and the field went with it. While its
+  field is being typed in, the dropdown now follows the field instead;
+  scrolling without typing still closes it.
+- `Select` in `SelectMode.tags`: with nothing to offer — no options yet, or
+  the typed tag just added — it showed an empty "No data" card under the
+  field. Now no panel at all, as in Ant Design (`notFoundContent` still
+  shows when given).
+- `Popover`: `onScroll` lets the owner decide on every scroll of the page
+  (stay and `reposition`, or close) instead of being closed on the first one.
+
 ## 0.30.3
 
 ### Fixed

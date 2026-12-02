@@ -609,7 +609,7 @@ class _SelectState<T> extends State<Select<T>> {
       // by the outside-tap barrier.
       dismissExcludesAnchor: true,
       anchorContext: context,
-      onScrollDismiss: () => _requestOpen(false),
+      onScroll: _onPageScroll,
       builder: (context) => ListenableBuilder(
         listenable: _dropdownRevision,
         builder: (context, _) => _Dropdown<T>(
@@ -619,6 +619,22 @@ class _SelectState<T> extends State<Select<T>> {
         ),
       ),
     );
+  }
+
+  /// The page under an open select moved. Someone scrolling away closes it;
+  /// but while its own field is being typed in, the move is the page making
+  /// room for the keyboard — closing then took the field away mid-word and
+  /// the keyboard with it. Then the dropdown follows the field instead.
+  void _onPageScroll() {
+    if (!_open) return;
+    if (_searchable && _focusNode.hasFocus) {
+      final box = context.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize && box.attached) {
+        _popover.reposition(box.localToGlobal(Offset.zero) & box.size);
+      }
+      return;
+    }
+    _requestOpen(false);
   }
 
   void _closeDropdown() {
@@ -1290,6 +1306,17 @@ class _Dropdown<T> extends StatelessWidget {
         values.map((v) => '$v').contains(query);
     final showCreate =
         state.widget.mode == SelectMode.tags && query.isNotEmpty && !exists;
+
+    // Tags mode with nothing to offer (no options yet, nothing typed or the
+    // typed tag already added): no panel at all, as in Ant Design — an empty
+    // "No data" card under a field you type new tags into reads as an error.
+    if (state.widget.mode == SelectMode.tags &&
+        !state.widget.loading &&
+        options.isEmpty &&
+        !showCreate &&
+        state.widget.notFoundContent == null) {
+      return const SizedBox.shrink();
+    }
 
     Widget body;
     if (state.widget.loading) {

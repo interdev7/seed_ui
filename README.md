@@ -34,7 +34,7 @@ open a drawer.
 
 ```yaml
 dependencies:
-  seed_ui: ^0.30.3
+  seed_ui: ^0.30.4
 ```
 
 ## Getting started

@@ -175,7 +175,9 @@ class PopoverController {
   /// (the trigger's rectangle in global coordinates).
   ///
   /// Pass [anchorContext] and [onScrollDismiss] to have the popover close when
-  /// the nearest scrollable moves.
+  /// the nearest scrollable moves. With [onScroll] the owner decides on every
+  /// move instead (it may [reposition] and stay open — say, while its field
+  /// is being typed in and the keyboard has pushed the page up).
   void open({
     required WidgetBuilder builder,
     required PopoverPlacement placement,
@@ -192,6 +194,7 @@ class PopoverController {
     Curve? curve,
     BuildContext? anchorContext,
     VoidCallback? onScrollDismiss,
+    VoidCallback? onScroll,
     ValueChanged<PopoverSide>? onSide,
   }) {
     if (_entry != null) return;
@@ -228,7 +231,7 @@ class PopoverController {
       ),
     );
     UiKit.requireOverlay().insert(_entry!);
-    _attachScrollDismiss(anchorContext, onScrollDismiss);
+    _attachScrollDismiss(anchorContext, onScrollDismiss, onScroll);
     _popScope = OverlayPopScope(
       onPop: () {
         if (onDismiss != null) {
@@ -244,16 +247,21 @@ class PopoverController {
   void _attachScrollDismiss(
     BuildContext? anchorContext,
     VoidCallback? onScrollDismiss,
+    VoidCallback? onScroll,
   ) {
-    if (anchorContext == null || onScrollDismiss == null) return;
+    if (anchorContext == null ||
+        (onScrollDismiss == null && onScroll == null)) {
+      return;
+    }
     final position = Scrollable.maybeOf(anchorContext)?.position;
     if (position == null) return;
     _scrollPosition = position;
     var fired = false;
     _scrollListener = () {
+      if (onScroll != null) return onScroll();
       if (fired) return;
       fired = true;
-      onScrollDismiss();
+      onScrollDismiss!();
     };
     position.addListener(_scrollListener!);
   }

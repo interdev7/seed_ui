@@ -50,6 +50,97 @@ void main() {
     expect(find.text('Banana'), findsOneWidget);
   });
 
+  testWidgets(
+    'typing in tags mode survives the page scrolling for the keyboard',
+    (tester) async {
+      final scroll = ScrollController();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: UiKit.navigatorKey,
+          home: Scaffold(
+            body: ListView(
+              controller: scroll,
+              children: [
+                const SizedBox(height: 300),
+                Select<String>(
+                  mode: SelectMode.tags,
+                  placeholder: 'Tags',
+                  options: _options,
+                ),
+                const SizedBox(height: 1200),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Tags'));
+      await tester.pumpAndSettle();
+      expect(find.text('Banana'), findsOneWidget);
+      // The keyboard comes up and the page scrolls the field into view
+      scroll.jumpTo(120);
+      await tester.pumpAndSettle();
+      expect(find.text('Banana'), findsOneWidget, reason: 'still open');
+      expect(
+        tester.binding.focusManager.primaryFocus?.context?.widget,
+        isA<Focus>(),
+        reason: 'the field keeps the focus, so the keyboard stays',
+      );
+      expect(tester.testTextInput.isVisible, isTrue);
+    },
+  );
+
+  testWidgets('tags mode with nothing to offer shows no empty card', (
+    tester,
+  ) async {
+    List<String>? seen;
+    await tester.pumpWidget(
+      _host(
+        Select<String>(
+          mode: SelectMode.tags,
+          placeholder: 'Tags',
+          options: const [],
+          onChanged: (v) => seen = v,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Tags'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Empty), findsNothing);
+    await tester.enterText(find.byType(EditableText), 'trip');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(seen, ['trip']);
+    // The tag is in; nothing else to offer — still no "No data" card
+    expect(find.byType(Empty), findsNothing);
+  });
+
+  testWidgets('a plain select still closes when the page is scrolled', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: UiKit.navigatorKey,
+        home: Scaffold(
+          body: ListView(
+            controller: scroll,
+            children: [
+              const SizedBox(height: 300),
+              Select<String>(placeholder: 'Pick', options: _options),
+              const SizedBox(height: 1200),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Pick'));
+    await tester.pumpAndSettle();
+    expect(find.text('Banana'), findsOneWidget);
+    scroll.jumpTo(120);
+    await tester.pumpAndSettle();
+    expect(find.text('Banana'), findsNothing);
+  });
+
   testWidgets('a disabled option cannot be selected', (tester) async {
     List<String>? seen;
     await tester.pumpWidget(

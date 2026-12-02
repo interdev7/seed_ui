@@ -382,6 +382,28 @@ class _InputNumberState extends State<InputNumber> {
     widget.onChanged?.call(v);
   }
 
+  /// While typing: a complete number within the limits is reported at once,
+  /// as Ant Design does — a Save button bound to the value shouldn't stay
+  /// disabled until the field loses focus. The text is left as typed;
+  /// clamping and formatting wait for [_commit].
+  void _live(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      if (_current != null) _emit(null);
+      return;
+    }
+    final parsed = widget.parser != null
+        ? widget.parser!(trimmed)
+        : num.tryParse(trimmed);
+    // "-", "1." or out of range: not a value yet — wait for more or the commit
+    if (parsed == null ||
+        (widget.min != null && parsed < widget.min!) ||
+        (widget.max != null && parsed > widget.max!)) {
+      return;
+    }
+    if (parsed != _current) _emit(parsed);
+  }
+
   void _commit(String text) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) {
@@ -468,6 +490,7 @@ class _InputNumberState extends State<InputNumber> {
           // Digits, an optional sign and a single decimal point.
           FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]')),
         ],
+        onChanged: _live,
         onSubmitted: (value) {
           widget.onSubmitted?.call(value);
           _commit(value);

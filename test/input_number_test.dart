@@ -186,6 +186,29 @@ void main() {
     expect(value, 100); // clamped
   });
 
+  testWidgets('a complete number is reported while typing, the text kept', (
+    tester,
+  ) async {
+    final values = <num?>[];
+    await tester.pumpWidget(
+      _host(InputNumber(min: 0, max: 100, precision: 2, onChanged: values.add)),
+    );
+    await tester.enterText(find.byType(EditableText), '15');
+    await tester.pump();
+    expect(values.last, 15);
+    // Not formatted yet: that waits for the commit
+    expect(find.text('15'), findsOneWidget);
+    // Out of range or incomplete: nothing until the commit
+    await tester.enterText(find.byType(EditableText), '250');
+    await tester.enterText(find.byType(EditableText), '-');
+    await tester.pump();
+    expect(values.last, 15);
+    // Emptied: reported as null
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.pump();
+    expect(values.last, isNull);
+  });
+
   testWidgets('spinner mode puts a minus and a plus around the value', (
     tester,
   ) async {

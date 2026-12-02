@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.30.3
+
+### Fixed
+
+- `InputNumber`: the value was reported only when the field lost focus or on
+  enter, so a button bound to it (a disabled "Save" until a sum is typed)
+  stayed disabled while the keyboard was up — and tapping a disabled button
+  doesn't take the focus away. A complete number within `min`/`max` is now
+  reported as it's typed, as in Ant Design; clamping and formatting still
+  happen on commit.
+
 ## 0.30.2
 
 ### Fixed

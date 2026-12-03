@@ -315,7 +315,7 @@ packages:
       path: ".."
       relative: true
     source: path
-    version: "0.30.4"
+    version: "0.31.0"
   sky_engine:
     dependency: transitive
     description: flutter

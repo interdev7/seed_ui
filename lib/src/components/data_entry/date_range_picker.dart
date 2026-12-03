@@ -21,24 +21,34 @@ import 'date_picker.dart';
 /// backwards through a calendar means the same stretch of time.
 @immutable
 class DateRange {
-  /// Creates a range, putting the two ends in order.
-  DateRange(DateTime start, DateTime end)
-    : start = dateOnly(start.isAfter(end) ? end : start),
-      end = dateOnly(start.isAfter(end) ? start : end);
+  /// Creates a range, putting the two ends in order. A null [end] is an
+  /// open range — «from this day on» — which a picker gives only with
+  /// `allowEmpty: (start: false, end: true)`.
+  DateRange(DateTime start, DateTime? end)
+    : start = dateOnly(end != null && start.isAfter(end) ? end : start),
+      end = end == null ? null : dateOnly(start.isAfter(end) ? start : end);
 
   /// The day the range opens on.
   final DateTime start;
 
-  /// The day it closes on, which is inside the range.
-  final DateTime end;
+  /// The day it closes on, which is inside the range; null when it is open.
+  final DateTime? end;
 
-  /// How many days the range covers, both ends counted.
-  int get days => end.difference(start).inDays + 1;
+  /// Whether the range has no end: «from [start] on».
+  bool get isOpen => end == null;
 
-  /// Whether this day falls inside the range, ends included.
+  /// How many days the range covers, both ends counted; null when open.
+  int? get days {
+    final e = end;
+    return e == null ? null : e.difference(start).inDays + 1;
+  }
+
+  /// Whether this day falls inside the range, ends included (an open range
+  /// holds every day from its start).
   bool holds(DateTime day) {
     final d = dateOnly(day);
-    return !d.isBefore(start) && !d.isAfter(end);
+    final e = end;
+    return !d.isBefore(start) && (e == null || !d.isAfter(e));
   }
 
   @override
@@ -139,6 +149,7 @@ class DateRangePicker extends StatefulWidget {
     this.minDate,
     this.maxDate,
     this.minDays,
+    this.allowEmpty = (start: false, end: false),
     this.maxDays,
     this.allowClear,
     this.disabled,
@@ -193,6 +204,12 @@ class DateRangePicker extends StatefulWidget {
   /// fact.
   /// The shortest range allowed.
   final int? minDays;
+
+  /// Which end may be left empty, as Ant Design's `allowEmpty`. With
+  /// `end: true` a picked start alone is a range: close the panel after the
+  /// first day (tap outside it) and the value is `DateRange(start,
+  /// null)` — «from this day on». An empty start is not supported yet.
+  final ({bool start, bool end}) allowEmpty;
 
   /// The longest.
   final int? maxDays;
@@ -456,7 +473,10 @@ class _DateRangePickerState extends State<DateRangePicker>
 
   void _takePreset(DateRangePreset preset) {
     final range = preset.range;
-    if (_isBlocked(range.start) || _isBlocked(range.end)) return;
+    if (_isBlocked(range.start) ||
+        (range.end != null && _isBlocked(range.end!))) {
+      return;
+    }
     setState(() {
       _internal = range;
       _anchorDay = null;
@@ -494,13 +514,15 @@ class _DateRangePickerState extends State<DateRangePicker>
   bool panelChose(DateTime day) {
     final range = _drawn;
     if (range == null) return false;
-    return isSameDay(day, range.start) || isSameDay(day, range.end);
+    final end = range.end;
+    return isSameDay(day, range.start) || (end != null && isSameDay(day, end));
   }
 
   @override
   bool panelWithin(DateTime day) {
     final range = _drawn;
-    if (range == null) return false;
+    // An open range has no band to draw: it would run off the panel
+    if (range == null || range.isOpen) return false;
     return range.holds(day) && !panelChose(day);
   }
 
@@ -509,7 +531,9 @@ class _DateRangePickerState extends State<DateRangePicker>
     final range = _drawn;
     if (range == null) return PanelCap.none;
     final atStart = isSameDay(day, range.start);
-    final atEnd = isSameDay(day, range.end);
+    final end = range.end;
+    if (end == null) return atStart ? PanelCap.both : PanelCap.none;
+    final atEnd = isSameDay(day, end);
     if (atStart && atEnd) return PanelCap.both;
     if (atStart) return PanelCap.start;
     if (atEnd) return PanelCap.end;
@@ -621,6 +645,13 @@ class _DateRangePickerState extends State<DateRangePicker>
 
   void _closePanel() {
     if (!_open) return;
+    // A start with no end yet: with an optional end, that is the choice
+    final from = _anchorDay;
+    if (widget.allowEmpty.end && from != null && _half == _Half.end) {
+      final range = DateRange(from, null);
+      _internal = range;
+      widget.onChanged?.call(range);
+    }
     _popover.close();
     setState(() {
       _open = false;
@@ -1007,7 +1038,7 @@ class _DateRangePickerState extends State<DateRangePicker>
       label: widget.semanticsLabel,
       value: drawn == null
           ? null
-          : '${_write(drawn.start, words)} – ${_write(drawn.end, words)}',
+          : '${_write(drawn.start, words)} – ${drawn.end == null ? '' : _write(drawn.end!, words)}',
       validationResult: widget.status == InputStatus.error
           ? SemanticsValidationResult.invalid
           : SemanticsValidationResult.none,
@@ -1165,13 +1196,22 @@ class _Pane extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.softToken;
     final host = right ? _RightPane(state) : state;
+    final alone = state._mode != DatePanelMode.day;
     return SizedBox(
       width: token.gridWidth + t.sizeSM * 2,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PanelHeader(state: host, token: token, back: !right, forward: right),
+          // Side by side, the left month carries «back» and the right «on».
+          // A month or year panel stands alone, so it needs both — with only
+          // «back» it could never go past the decade on screen (issue #12).
+          PanelHeader(
+            state: host,
+            token: token,
+            back: !right || alone,
+            forward: right || alone,
+          ),
           Container(height: t.lineWidth, color: t.colorSplit),
           Padding(
             padding: EdgeInsets.symmetric(
@@ -1319,7 +1359,7 @@ class _RangeTileState extends State<_RangeTile> {
     final range = widget.preset.range;
     final blocked =
         widget.state._isBlocked(range.start) ||
-        widget.state._isBlocked(range.end);
+        (range.end != null && widget.state._isBlocked(range.end!));
 
     return Semantics(
       button: true,

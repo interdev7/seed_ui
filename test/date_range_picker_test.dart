@@ -26,6 +26,101 @@ void main() {
   _bandTests();
   _narrowTests();
   _litTests();
+  testWidgets('the year panel can step forward to far years (issue #12)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        DateRangePicker(
+          value: DateRange(DateTime(2026, 3, 4), DateTime(2026, 3, 9)),
+        ),
+      ),
+    );
+    await _openPanel(tester);
+    // Up from the day panel: month, then the decade
+    await tester.tap(find.text('Mar 2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('2020–2029'), findsOneWidget);
+    // On to the next decade and pick a year far ahead
+    await tester.tap(find.bySemanticsLabel('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('2030–2039'), findsOneWidget);
+    await tester.tap(find.text('2035'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2035'), findsWidgets);
+  });
+
+  group('allowEmpty end (issue #12)', () {
+    test('an open range holds every day from its start', () {
+      final open = DateRange(DateTime(2026, 3, 4), null);
+      expect(open.isOpen, isTrue);
+      expect(open.end, isNull);
+      expect(open.days, isNull);
+      expect(open.holds(DateTime(2026, 3, 3)), isFalse);
+      expect(open.holds(DateTime(2040, 1, 1)), isTrue);
+      expect(
+        DateRange(DateTime(2026, 3, 4), DateTime(2026, 3, 9)).isOpen,
+        isFalse,
+      );
+    });
+
+    testWidgets('a start alone is the value when the end may be empty', (
+      tester,
+    ) async {
+      DateRange? chosen;
+      await tester.pumpWidget(
+        _host(
+          DateRangePicker(
+            allowEmpty: (start: false, end: true),
+            onChanged: (v) => chosen = v,
+          ),
+        ),
+      );
+      await _openPanel(tester);
+      await tester.tap(find.text('10').first);
+      await tester.pump();
+      expect(chosen, isNull, reason: 'still waiting for an end');
+      await tester.tapAt(const Offset(5, 5)); // outside: done
+      await tester.pumpAndSettle();
+      expect(chosen, isNotNull);
+      expect(chosen!.isOpen, isTrue);
+      expect(chosen!.start.day, 10);
+    });
+
+    testWidgets('without allowEmpty a start alone is dropped', (tester) async {
+      DateRange? chosen;
+      await tester.pumpWidget(
+        _host(DateRangePicker(onChanged: (v) => chosen = v)),
+      );
+      await _openPanel(tester);
+      await tester.tap(find.text('10').first);
+      await tester.pump();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(chosen, isNull);
+    });
+
+    testWidgets('an end can still be picked', (tester) async {
+      DateRange? chosen;
+      await tester.pumpWidget(
+        _host(
+          DateRangePicker(
+            allowEmpty: (start: false, end: true),
+            onChanged: (v) => chosen = v,
+          ),
+        ),
+      );
+      await _openPanel(tester);
+      await tester.tap(find.text('10').first);
+      await tester.pump();
+      await tester.tap(find.text('14').first);
+      await tester.pumpAndSettle();
+      expect(chosen!.days, 5);
+    });
+  });
+
   group('a range is two dates', () {
     test('the ends are put in order, whichever way round they come', () {
       final forwards = DateRange(DateTime(2026, 3, 4), DateTime(2026, 3, 9));
@@ -124,7 +219,7 @@ void main() {
       await tester.tap(find.text('10').first);
       await tester.pumpAndSettle();
       expect(chosen!.start.day, 10);
-      expect(chosen!.end.day, 17);
+      expect(chosen!.end!.day, 17);
     });
   });
 
@@ -235,7 +330,7 @@ void main() {
       await tester.pumpAndSettle();
       // Worked out at the moment it is taken: "the last seven days" means
       // seven days ending now, not seven ending when the field was drawn.
-      expect(chosen!.end.day, drawn + 1);
+      expect(chosen!.end!.day, drawn + 1);
     });
   });
 

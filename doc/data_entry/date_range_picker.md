@@ -78,6 +78,25 @@ the days that would make too short or too long a range are greyed rather than
 refused after the fact. A refusal that arrives after the tap is one nobody saw
 coming.
 
+## An end that may stay empty
+
+```dart
+DateRangePicker(
+  allowEmpty: (start: false, end: true),
+  onChanged: (range) {
+    if (range == null) return;
+    print(range.isOpen ? 'from ${range.start} on' : '${range.start} – ${range.end}');
+  },
+)
+```
+
+As Ant Design's `allowEmpty`: the start is needed, the end is not. Pick a day
+and close the panel without a second one, and the value is `DateRange(start,
+null)` — a range open from that day on. Picking a second day still closes it as
+usual. Without `allowEmpty` a start alone is dropped, since one end is not a
+range. `DateRange.end` is `DateTime?` for this reason; a picker that never sets
+`allowEmpty` only ever hands back closed ranges.
+
 ## The band
 
 Days inside a range wear a band that runs the full width of their cell, so a
@@ -151,6 +170,7 @@ pixels of the glyph.
 | `disabledDate` | `bool Function(DateTime)?` | — | Asked about every day drawn |
 | `minDate` / `maxDate` | `DateTime?` | — | The ends on offer |
 | `minDays` / `maxDays` | `int?` | — | How short and how long a range may be |
+| `allowEmpty` | `({bool start, bool end})` | both `false` | Which end may stay empty; `end: true` makes a start alone a range open from that day (`DateRange.end == null`) |
 | `allowClear` | `bool?` | `null` | Follows the defaults, else true |
 | `disabled` | `bool?` | `null` | Follows `componentDisabled` |
 | `size` | `ControlSize?` | `null` | A preset, or a measurement |

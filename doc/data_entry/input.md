@@ -203,6 +203,7 @@ Input(maxLines: 6, minLines: 3, placeholder: 'Notes')
 | `textInputAction` | The action key (done, next, …) |
 | `inputFormatters` | Standard Flutter `TextInputFormatter`s |
 | `onSubmitted` | Called on submit |
+| `onTap` | Called on a tap — read-only fields too (open a picker of your own); not while disabled |
 
 ```dart
 Input(

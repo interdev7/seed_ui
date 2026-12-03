@@ -18,6 +18,28 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
+  testWidgets('onTap fires on a tap, read-only too, once (issue #11)', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(Input(readOnly: true, value: 'Ashgabat', onTap: () => taps++)),
+    );
+    await tester.tap(find.text('Ashgabat'));
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+  });
+
+  testWidgets('a disabled field does not report taps', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(Input(disabled: true, value: 'Ashgabat', onTap: () => taps++)),
+    );
+    await tester.tap(find.text('Ashgabat'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(taps, 0);
+  });
+
   _selectionTests();
   testWidgets('shows the placeholder while empty, hides it once typed', (
     tester,

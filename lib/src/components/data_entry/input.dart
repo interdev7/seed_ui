@@ -377,6 +377,7 @@ class Input extends StatefulWidget {
     this.value,
     this.onChanged,
     this.onSubmitted,
+    this.onTap,
     this.disabled,
     this.readOnly = false,
     this.allowClear,
@@ -433,6 +434,12 @@ class Input extends StatefulWidget {
 
   /// Called when the user submits (e.g. presses enter on a single-line field).
   final ValueChanged<String>? onSubmitted;
+
+  /// Called when the field is tapped — also when it is [readOnly], which is
+  /// how a field opens a picker of its own (a region, a list) without
+  /// wrapping it in a gesture detector that would steal the field's own
+  /// taps. Not called while [disabled].
+  final VoidCallback? onTap;
 
   /// Greys the field out and blocks editing and focus.
   final bool? disabled;
@@ -593,12 +600,16 @@ class _SelectionDelegate
 /// Harmless where the framework has since started asking too — it reduces to
 /// showing an editing session that is already open.
 class _SelectionGestures extends TextSelectionGestureDetectorBuilder {
-  _SelectionGestures({required super.delegate});
+  _SelectionGestures({required super.delegate, required this.onTap});
+
+  /// The field's own [Input.onTap].
+  final VoidCallback onTap;
 
   @override
   void onSingleTapUp(TapDragUpDetails details) {
     super.onSingleTapUp(details);
     editableText.requestKeyboard();
+    onTap();
   }
 }
 
@@ -609,7 +620,12 @@ class _SoftInputState extends State<Input> {
       GlobalKey<EditableTextState>();
 
   late final TextSelectionGestureDetectorBuilder _selection =
-      _SelectionGestures(delegate: _SelectionDelegate(this));
+      _SelectionGestures(
+        delegate: _SelectionDelegate(this),
+        onTap: () {
+          if (_enabled) widget.onTap?.call();
+        },
+      );
 
   /// The defaults set for this component in the subtree, if any.
   InputDefaults? get _defaults =>
@@ -1160,6 +1176,8 @@ class _SoftInputState extends State<Input> {
   /// Focuses the field and asks for the keyboard, whichever of the two it
   /// still needs.
   void _takeTheKeyboard() {
+    // The screen reader's tap: the same news as a finger's
+    widget.onTap?.call();
     final editable = _editableKey.currentState;
     if (editable == null) {
       _focusNode.requestFocus();

@@ -5,10 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.30.4
+## 0.31.0
+
+### Breaking
+
+- `DateRange.end` is now `DateTime?` (and `DateRange.days` is `int?`): a
+  range may be open — «from this day on». A picker only gives one when asked
+  with `allowEmpty`, so code that never sets it can keep its ranges closed and
+  read `range.end!`; `range.isOpen` tells the two apart.
+
+### Added
+
+- `DateRangePicker.allowEmpty: (start: bool, end: bool)`, as Ant Design's
+  `allowEmpty`. With `end: true` a start picked alone is the value once the
+  panel closes: `DateRange(start, null)`
+  ([#12](https://github.com/interdev7/seed_ui/issues/12)). An empty start is
+  not supported yet.
+- `Input.onTap`: a tap on the field — read-only too — without wrapping it in
+  a gesture detector, e.g. to open a picker of one's own
+  ([#11](https://github.com/interdev7/seed_ui/issues/11)).
 
 ### Fixed
 
+- `DateRangePicker`: in the month and year panels only the backward chevron
+  was drawn, so the years could not be paged past the decade on screen — an
+  end date more than a few years ahead was out of reach
+  ([#12](https://github.com/interdev7/seed_ui/issues/12)). A panel that stands
+  alone now carries both chevrons.
 - `Select` with search (`SelectMode.tags`, `showSearch`): tapping it on a
   phone brought the keyboard up and took it straight back down. The page
   scrolled to keep the field above the keyboard, the dropdown took that for

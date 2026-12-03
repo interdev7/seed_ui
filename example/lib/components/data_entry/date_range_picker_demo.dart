@@ -24,11 +24,16 @@ class _DateRangePickerDemoState extends State<DateRangePickerDemo> {
   DateRange? _bounded;
   DateRange? _sized;
   DateRange? _preset;
+  DateRange? _open;
 
-  String _say(DateRange? r) => r == null
-      ? 'nothing chosen'
-      : '${formatDate(r.start, 'd MMM')} to ${formatDate(r.end, 'd MMM yyyy')}'
-            ' — ${r.days} days';
+  String _say(DateRange? r) => switch (r) {
+    null => 'nothing chosen',
+    DateRange(:final start, end: null) =>
+      'from ${formatDate(start, 'd MMM yyyy')} on — no end',
+    DateRange(:final start, :final end?) =>
+      '${formatDate(start, 'd MMM')} to ${formatDate(end, 'd MMM yyyy')}'
+          ' — ${r.days} days',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +99,28 @@ class _DateRangePickerDemoState extends State<DateRangePickerDemo> {
                 'rest of the month: the days that would make too short or too '
                 'long a range are greyed while you choose, rather than '
                 'refused after you have tapped.',
+              ),
+            ],
+          ),
+        ),
+        Group(
+          'An end that may stay empty',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              row(
+                DateRangePicker(
+                  value: _open,
+                  allowEmpty: (start: false, end: true),
+                  onChanged: (v) => setState(() => _open = v),
+                ),
+                _open,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'allowEmpty, as in Ant Design: the start is needed, the end is '
+                'not. Pick a day and close the panel without a second one — '
+                'the value is a range open from that day on, its end null.',
               ),
             ],
           ),

@@ -445,11 +445,12 @@ class _ResolvedTourToken {
 
 /// Defaults for every [Tour] under a `ConfigProvider`.
 ///
-/// House style for tours: where the steps sit and whether they can be left.
+/// House style for tours: where the steps sit, whether they can be left and
+/// how big their buttons are.
 @immutable
 class TourDefaults {
   /// Creates a [TourDefaults].
-  const TourDefaults({this.placement, this.arrow, this.closable});
+  const TourDefaults({this.placement, this.arrow, this.closable, this.size});
 
   /// Where a step sits against its target.
   final TourPlacement? placement;
@@ -460,11 +461,19 @@ class TourDefaults {
   /// Whether a step can be dismissed.
   final bool? closable;
 
+  /// Which control height the previous and next buttons take, unless the
+  /// tour names one.
+  ///
+  /// Nearer than `ConfigProvider.componentSize`, so this wins where both are
+  /// set.
+  final ControlSize? size;
+
   /// This one with [other]'s fields laid over it, one field at a time.
   TourDefaults merge(TourDefaults other) => TourDefaults(
     placement: other.placement ?? placement,
     arrow: other.arrow ?? arrow,
     closable: other.closable ?? closable,
+    size: other.size ?? size,
   );
 }
 
@@ -514,6 +523,7 @@ class Tour extends StatefulWidget {
     this.indicatorsBuilder,
     this.actionsBuilder,
     this.token,
+    this.size,
   });
 
   /// The stops, in order.
@@ -606,6 +616,13 @@ class Tour extends StatefulWidget {
   /// Per-instance token overrides.
   final TourToken? token;
 
+  /// Which control height the previous and next buttons take.
+  ///
+  /// Null takes [TourDefaults.size], then `ConfigProvider.componentSize`,
+  /// then [SoftSize.middle] — big enough for a finger; they were always
+  /// [SoftSize.small] before.
+  final ControlSize? size;
+
   @override
   State<Tour> createState() => _TourState();
 }
@@ -624,6 +641,14 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
 
   /// This widget's word, then the subtree's, then the kit's.
   bool get _closable => widget.closable ?? _defaults?.closable ?? true;
+
+  /// The buttons' size: this widget's own, else the one set for the
+  /// subtree, else the standard preset.
+  ControlSize get _size =>
+      widget.size ??
+      _defaults?.size ??
+      ConfigProvider.componentSizeOf(context) ??
+      SoftSize.middle;
 
   OverlayEntry? _entry;
 
@@ -972,6 +997,7 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
         total: widget.steps.length,
         closable: step.closable ?? _closable,
         closeIcon: step.closeIcon ?? widget.closeIcon,
+        size: _size,
         indicatorsBuilder: widget.indicatorsBuilder,
         actionsBuilder: widget.actionsBuilder,
         onClose: _close,
@@ -1517,11 +1543,15 @@ class _TourPanel extends StatelessWidget {
     required this.onClose,
     required this.onPrev,
     required this.onNext,
+    required this.size,
     this.indicatorsBuilder,
     this.actionsBuilder,
   });
 
   final Token t;
+
+  /// The previous and next buttons' size.
+  final ControlSize size;
   final _ResolvedTourToken r;
   final TourStep step;
 
@@ -1805,7 +1835,7 @@ class _TourPanel extends StatelessWidget {
             prev,
             onPrev,
             Button(
-              size: SoftSize.small,
+              size: size,
               variant: prev?.variant ?? ButtonVariant.outlined,
               color: prev?.color ?? ButtonColor.defaultColor,
               icon: prev?.icon,
@@ -1820,7 +1850,7 @@ class _TourPanel extends StatelessWidget {
           next,
           onNext,
           Button(
-            size: SoftSize.small,
+            size: size,
             variant: next?.variant ?? ButtonVariant.solid,
             // On a primary panel the accent is already the background, so the
             // main button inverts instead of doubling up on it.

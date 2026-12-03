@@ -857,7 +857,7 @@ house-style decision rather than the state of one instance:
 | `TimePicker` | `variant`, `allowClear`, `showNow`, `needConfirm`, `size`, `disabled` |
 | `Timeline` | `mode`, `orientation`, `variant` |
 | `Tooltip` | `placement`, `arrow` |
-| `Tour` | `placement`, `arrow`, `closable` |
+| `Tour` | `placement`, `arrow`, `closable`, `size` |
 | `Tree` | `showLine`, `showLeafIcon`, `showIcon`, `blockNode`, `disabled` |
 | `Upload` | `variant`, `showRemove`, `showRetry`, `showSize`, `disabled` |
 

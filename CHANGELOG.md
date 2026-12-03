@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.32.0
+
+### Changed
+
+- `Tour`'s previous and next buttons are `SoftSize.middle` by default, big
+  enough for a finger; they were always `SoftSize.small`. Keep them small for
+  every tour with `ConfigProvider(defaults: ComponentDefaults(tour:
+  TourDefaults(size: SoftSize.small)))`.
+
+### Added
+
+- `Tour.size` and `TourDefaults.size` (a `ControlSize`, as on `Button`): the
+  buttons' size, taken from the tour, then its defaults, then
+  `ConfigProvider.componentSize`, then `SoftSize.middle`.
+
 ## 0.31.0
 
 ### Breaking

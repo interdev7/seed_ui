@@ -49,9 +49,15 @@ class _Host extends StatefulWidget {
     this.onClose,
     this.onFinish,
     this.onChanged,
+    this.size,
+    this.defaults,
+    this.componentSize,
   });
 
   final List<TourStep> Function(GlobalKey a, GlobalKey b) steps;
+  final ControlSize? size;
+  final TourDefaults? defaults;
+  final SoftSize? componentSize;
   final TourController? controller;
   final TourType type;
   final TourMask mask;
@@ -88,6 +94,10 @@ class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) {
     return ConfigProvider(
+      componentSize: widget.componentSize,
+      defaults: widget.defaults == null
+          ? null
+          : ComponentDefaults(tour: widget.defaults),
       child: MaterialApp(
         home: Scaffold(
           body: Stack(
@@ -123,6 +133,7 @@ class _HostState extends State<_Host> {
                   duration: widget.duration,
                   curve: widget.curve,
                   token: widget.token,
+                  size: widget.size,
                   disabledInteraction: widget.disabledInteraction,
                   onClose: widget.onClose,
                   onFinish: widget.onFinish,
@@ -1723,6 +1734,64 @@ void main() {
       painter.paint(canvas, const Size(800, 600));
       expect(canvas.paths, isEmpty, reason: 'a plain rect, no shape needed');
       expect(canvas.rects, hasLength(1));
+    });
+  });
+
+  group('Button size', () {
+    // The second step has both buttons, previous and next.
+    Future<Set<ControlSize?>> sizes(WidgetTester tester, Widget host) async {
+      final controller = await open(tester, host);
+      controller.next();
+      await tester.pumpAndSettle();
+      return {
+        for (final b in tester.widgetList<Button>(find.byType(Button))) b.size,
+      };
+    }
+
+    testWidgets('is middle by default, big enough for a finger', (
+      tester,
+    ) async {
+      expect(await sizes(tester, const _Host(steps: _twoSteps)), {
+        SoftSize.middle,
+      });
+    });
+
+    testWidgets('follows the provider\'s componentSize', (tester) async {
+      expect(
+        await sizes(
+          tester,
+          const _Host(steps: _twoSteps, componentSize: SoftSize.large),
+        ),
+        {SoftSize.large},
+      );
+    });
+
+    testWidgets('TourDefaults.size wins over componentSize', (tester) async {
+      expect(
+        await sizes(
+          tester,
+          const _Host(
+            steps: _twoSteps,
+            componentSize: SoftSize.large,
+            defaults: TourDefaults(size: SoftSize.small),
+          ),
+        ),
+        {SoftSize.small},
+      );
+    });
+
+    testWidgets('the tour\'s own size wins over all', (tester) async {
+      expect(
+        await sizes(
+          tester,
+          const _Host(
+            steps: _twoSteps,
+            size: SoftSize.large,
+            defaults: TourDefaults(size: SoftSize.small),
+          ),
+        ),
+        {SoftSize.large},
+      );
     });
   });
 }

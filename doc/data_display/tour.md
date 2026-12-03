@@ -42,6 +42,7 @@ Flutter's rule, not the tour's, and it costs a real target its taps.
 | `gap` | `TourGap` | `offset: 6, radius: 2` | The room the hole leaves round a target |
 | `arrow` | `bool` | `true` | Whether a caret points at the target |
 | `closable` | `bool` | `true` | Whether panels carry a close button |
+| `size` | `ControlSize?` | `null` → `middle` | The previous and next buttons' height; null takes `TourDefaults.size`, then `ConfigProvider.componentSize`, then `SoftSize.middle` |
 | `closeIcon` | `Widget?` | `null` | Replaces the close button's cross |
 | `dismissible` | `bool` | `true` | Whether a tap on the mask closes the tour |
 | `scrollIntoView` | `bool` | `true` | Scroll the page to a target that is out of view |

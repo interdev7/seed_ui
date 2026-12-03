@@ -60,14 +60,14 @@ void main() {
           home: Scaffold(
             body: ListView(
               controller: scroll,
-              children: [
-                const SizedBox(height: 300),
+              children: const [
+                SizedBox(height: 300),
                 Select<String>(
                   mode: SelectMode.tags,
                   placeholder: 'Tags',
                   options: _options,
                 ),
-                const SizedBox(height: 1200),
+                SizedBox(height: 1200),
               ],
             ),
           ),
@@ -124,10 +124,10 @@ void main() {
         home: Scaffold(
           body: ListView(
             controller: scroll,
-            children: [
-              const SizedBox(height: 300),
+            children: const [
+              SizedBox(height: 300),
               Select<String>(placeholder: 'Pick', options: _options),
-              const SizedBox(height: 1200),
+              SizedBox(height: 1200),
             ],
           ),
         ),

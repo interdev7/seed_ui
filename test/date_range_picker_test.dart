@@ -89,6 +89,24 @@ void main() {
       expect(chosen!.start.day, 10);
     });
 
+    testWidgets('after the start the end field waits, not repeating it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          DateRangePicker(
+            value: DateRange(DateTime(2026, 3, 4), DateTime(2026, 3, 9)),
+            allowEmpty: (start: false, end: true),
+          ),
+        ),
+      );
+      await _openPanel(tester);
+      await tester.tap(find.text('10').first);
+      await tester.pump();
+      expect(find.text('2026-03-10'), findsOneWidget, reason: 'the start only');
+      expect(find.text('End date'), findsOneWidget);
+    });
+
     testWidgets('without allowEmpty a start alone is dropped', (tester) async {
       DateRange? chosen;
       await tester.pumpWidget(

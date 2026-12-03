@@ -440,7 +440,10 @@ class _DateRangePickerState extends State<DateRangePicker>
     if (_half == _Half.start) {
       setState(() {
         _anchorDay = d;
-        _preview = d;
+        // No far end yet: the end field keeps its placeholder rather than
+        // repeating the start, which read as a one-day range already taken
+        // (and, with allowEmpty, hid that the end may stay empty)
+        _preview = null;
         _half = _Half.end;
       });
       _repaintPanel();

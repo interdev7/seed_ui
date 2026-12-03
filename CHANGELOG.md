@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `DateRangePicker`: once the start was picked, the end field showed the
+  same day, reading as a one-day range already taken. It keeps its
+  placeholder until the end is chosen.
 - `DateRangePicker`: in the month and year panels only the backward chevron
   was drawn, so the years could not be paged past the decade on screen — an
   end date more than a few years ahead was out of reach

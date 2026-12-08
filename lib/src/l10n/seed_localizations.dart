@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/widgets.dart';
 
+part 'seed_localizations_world.dart';
+
 /// The words the kit says on its own account.
 ///
 /// Only text the components produce themselves lives here — a modal's `OK`, a
@@ -1517,7 +1519,119 @@ class SeedLocalizations {
     perPage: '/ עמוד',
   );
 
-  /// Every language the kit ships, by language code.
+  /// Hindi.
+  static const SeedLocalizations hi = _hi;
+
+  /// Chinese in the traditional script: Taiwan, Hong Kong, Macau.
+  static const SeedLocalizations zhHant = _zhHant;
+
+  /// Korean.
+  static const SeedLocalizations ko = _ko;
+
+  /// Albanian.
+  static const SeedLocalizations sq = _sq;
+
+  /// Estonian.
+  static const SeedLocalizations et = _et;
+
+  /// Azerbaijani.
+  static const SeedLocalizations az = _az;
+
+  /// Bulgarian.
+  static const SeedLocalizations bg = _bg;
+
+  /// Belarusian.
+  static const SeedLocalizations be = _be;
+
+  /// Icelandic.
+  static const SeedLocalizations icelandic = _icelandic;
+
+  /// Polish.
+  static const SeedLocalizations pl = _pl;
+
+  /// Danish.
+  static const SeedLocalizations da = _da;
+
+  /// Slovak.
+  static const SeedLocalizations sk = _sk;
+
+  /// Croatian.
+  static const SeedLocalizations hr = _hr;
+
+  /// Dutch.
+  static const SeedLocalizations nl = _nl;
+
+  /// Czech.
+  static const SeedLocalizations cs = _cs;
+
+  /// Greek.
+  static const SeedLocalizations el = _el;
+
+  /// Ukrainian.
+  static const SeedLocalizations uk = _uk;
+
+  /// Vietnamese.
+  static const SeedLocalizations vi = _vi;
+
+  /// Italian.
+  static const SeedLocalizations it = _it;
+
+  /// Malay.
+  static const SeedLocalizations ms = _ms;
+
+  /// Serbian.
+  static const SeedLocalizations sr = _sr;
+
+  /// Romanian.
+  static const SeedLocalizations ro = _ro;
+
+  /// Hungarian.
+  static const SeedLocalizations hu = _hu;
+
+  /// Swahili.
+  static const SeedLocalizations sw = _sw;
+
+  /// Indonesian.
+  static const SeedLocalizations id = _id;
+
+  /// Thai.
+  static const SeedLocalizations th = _th;
+
+  /// Bosnian.
+  static const SeedLocalizations bs = _bs;
+
+  /// Burmese.
+  static const SeedLocalizations my = _my;
+
+  /// Bengali.
+  static const SeedLocalizations bn = _bn;
+
+  /// Persian.
+  static const SeedLocalizations fa = _fa;
+
+  /// Urdu.
+  static const SeedLocalizations ur = _ur;
+
+  /// Swedish.
+  static const SeedLocalizations sv = _sv;
+
+  /// Norwegian Bokmål.
+  static const SeedLocalizations nb = _nb;
+
+  /// Finnish.
+  static const SeedLocalizations fi = _fi;
+
+  /// Lao.
+  static const SeedLocalizations lo = _lo;
+
+  /// Khmer.
+  static const SeedLocalizations km = _km;
+
+  /// Zulu.
+  static const SeedLocalizations zu = _zu;
+
+  /// Every language the kit ships, by language code. Traditional Chinese
+  /// is not here: it shares `zh`, and [forLocale] tells the two apart.
   static const Map<String, SeedLocalizations> byLanguage = {
     'en': en,
     'ru': ru,
@@ -1531,6 +1645,42 @@ class SeedLocalizations {
     'pt': pt,
     'ar': ar,
     'he': he,
+    'hi': hi,
+    'ko': ko,
+    'sq': sq,
+    'et': et,
+    'az': az,
+    'bg': bg,
+    'be': be,
+    'is': icelandic,
+    'pl': pl,
+    'da': da,
+    'sk': sk,
+    'hr': hr,
+    'nl': nl,
+    'cs': cs,
+    'el': el,
+    'uk': uk,
+    'vi': vi,
+    'it': it,
+    'ms': ms,
+    'sr': sr,
+    'ro': ro,
+    'hu': hu,
+    'sw': sw,
+    'id': id,
+    'th': th,
+    'bs': bs,
+    'my': my,
+    'bn': bn,
+    'fa': fa,
+    'ur': ur,
+    'sv': sv,
+    'nb': nb,
+    'fi': fi,
+    'lo': lo,
+    'km': km,
+    'zu': zu,
   };
 
   /// For `MaterialApp.supportedLocales`.
@@ -1547,16 +1697,65 @@ class SeedLocalizations {
     Locale('pt'),
     Locale('ar'),
     Locale('he'),
+    Locale('hi'),
+    Locale('ko'),
+    Locale('sq'),
+    Locale('et'),
+    Locale('az'),
+    Locale('bg'),
+    Locale('be'),
+    Locale('is'),
+    Locale('pl'),
+    Locale('da'),
+    Locale('sk'),
+    Locale('hr'),
+    Locale('nl'),
+    Locale('cs'),
+    Locale('el'),
+    Locale('uk'),
+    Locale('vi'),
+    Locale('it'),
+    Locale('ms'),
+    Locale('sr'),
+    Locale('ro'),
+    Locale('hu'),
+    Locale('sw'),
+    Locale('id'),
+    Locale('th'),
+    Locale('bs'),
+    Locale('my'),
+    Locale('bn'),
+    Locale('fa'),
+    Locale('ur'),
+    Locale('sv'),
+    Locale('nb'),
+    Locale('fi'),
+    Locale('lo'),
+    Locale('km'),
+    Locale('zu'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
   /// The words for [locale], falling back to [en].
   ///
-  /// Matched on the language alone. A country or script tells the kit nothing
-  /// it needs — none of these seven words differs between `pt_BR` and `pt_PT`
-  /// — and matching on the whole tag would drop such a locale to English over
-  /// a distinction that does not exist here.
-  static SeedLocalizations forLocale(Locale locale) =>
-      byLanguage[locale.languageCode] ?? en;
+  /// Matched on the language alone, with one exception. A country or script
+  /// mostly tells the kit nothing it needs — none of these words differs
+  /// between `pt_BR` and `pt_PT` — and matching on the whole tag would drop
+  /// such a locale to English over a distinction that does not exist here.
+  ///
+  /// Chinese is the exception: the traditional script is a different set of
+  /// characters, not a different spelling. `zh_Hant`, and `zh` with no script
+  /// in Taiwan, Hong Kong or Macau, get [zhHant]; the rest get [zh].
+  static SeedLocalizations forLocale(Locale locale) {
+    if (locale.languageCode == 'zh') {
+      final script = locale.scriptCode;
+      final traditional = script == null
+          ? const {'TW', 'HK', 'MO'}.contains(locale.countryCode)
+          : script == 'Hant';
+      if (traditional) return zhHant;
+    }
+    return byLanguage[locale.languageCode] ?? en;
+  }
 
   /// The words in scope, from the delegate.
   ///

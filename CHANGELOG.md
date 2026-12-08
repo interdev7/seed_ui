@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.33.0
+
+### Added
+
+- 37 more languages for the kit's own words: Hindi, Korean, Albanian,
+  Estonian, Azerbaijani, Bulgarian, Belarusian, Icelandic, Polish, Danish,
+  Slovak, Croatian, Dutch, Czech, Greek, Ukrainian, Vietnamese, Italian,
+  Malay, Serbian, Indonesian, Romanian, Hungarian, Swahili, Thai, Bosnian,
+  Burmese, Bengali, Persian, Urdu, Swedish, Norwegian Bokmål, Finnish, Lao,
+  Khmer, Zulu and traditional Chinese (`SeedLocalizations.zhHant`). Their
+  calendars — month and weekday abbreviations, the first day of the week,
+  the figures, the 12-hour clock's marks — come from Unicode CLDR.
+
+### Changed
+
+- `SeedLocalizations.forLocale` gives traditional Chinese to `zh_Hant` and
+  to `zh` in Taiwan, Hong Kong and Macau; every other locale is still matched
+  on its language alone.
+
 ## 0.32.0
 
 ### Changed

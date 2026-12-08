@@ -87,6 +87,48 @@ void main() {
       );
     });
 
+    test('Chinese in the traditional script is told apart', () {
+      expect(
+        SeedLocalizations.forLocale(
+          const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+        ),
+        SeedLocalizations.zhHant,
+      );
+      expect(
+        SeedLocalizations.forLocale(const Locale('zh', 'TW')),
+        SeedLocalizations.zhHant,
+      );
+      expect(
+        SeedLocalizations.forLocale(const Locale('zh', 'CN')),
+        SeedLocalizations.zh,
+      );
+      expect(
+        SeedLocalizations.forLocale(const Locale('zh')),
+        SeedLocalizations.zh,
+      );
+    });
+
+    test('every language gives a full calendar', () {
+      for (final l in [
+        ...SeedLocalizations.byLanguage.values,
+        SeedLocalizations.zhHant,
+      ]) {
+        expect(l.shortMonths, hasLength(12), reason: l.localeName);
+        expect(l.shortWeekdays, hasLength(7), reason: l.localeName);
+        expect(l.digits.characters, hasLength(10), reason: l.localeName);
+        expect(l.createOption, contains('{text}'), reason: l.localeName);
+        expect(l.tabFallback, contains('{n}'), reason: l.localeName);
+        expect(l.formTooShort, contains('{n}'), reason: l.localeName);
+        expect(l.formTooLong, contains('{n}'), reason: l.localeName);
+      }
+    });
+
+    test('a language with its own figures writes them', () {
+      expect(SeedLocalizations.fa.figures('2026'), '۲۰۲۶');
+      expect(SeedLocalizations.bn.firstDayOfWeek, DateTime.sunday);
+      expect(SeedLocalizations.fa.firstDayOfWeek, DateTime.saturday);
+    });
+
     test('two languages saying the same words are the same value', () {
       expect(SeedLocalizations.en, const SeedLocalizations());
       expect(SeedLocalizations.en, isNot(SeedLocalizations.ru));

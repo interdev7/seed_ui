@@ -4,8 +4,17 @@ The kit says a handful of words on its own account — a modal's `OK`, a tour's
 `Next`, the line an empty list shows. Everything else on screen is your text,
 translated by whatever you already use.
 
-Twelve languages ship: `en`, `ru`, `tk`, `de`, `fr`, `es`, `zh`, `ja`, `tr`,
-`pt`, `ar`, `he`.
+Forty-nine languages ship: `en`, `ru`, `tk`, `de`, `fr`, `es`, `zh`, `ja`, `tr`,
+`pt`, `ar`, `he`, `hi`, `ko`, `sq`, `et`, `az`, `bg`, `be`, `is`, `pl`, `da`,
+`sk`, `hr`, `nl`, `cs`, `el`, `uk`, `vi`, `it`, `ms`, `sr`, `id`, `ro`, `hu`,
+`sw`, `th`, `bs`, `my`, `bn`, `fa`, `ur`, `sv`, `nb`, `fi`, `lo`, `km`, `zu`,
+and Chinese in the traditional script (`zh_Hant`, or `zh` in Taiwan, Hong Kong
+and Macau).
+
+Calendar data for the languages added in 0.33.0 — month and weekday
+abbreviations, the first day of the week, the figures — comes from Unicode
+CLDR. Bengali, Burmese and Persian write their own figures, as CLDR has them;
+`copyWith(digits: SeedLocalizations.latinDigits)` switches back.
 
 ## Working with intl, easy_localization and the rest
 

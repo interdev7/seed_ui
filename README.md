@@ -34,7 +34,7 @@ open a drawer.
 
 ```yaml
 dependencies:
-  seed_ui: ^0.32.0
+  seed_ui: ^0.33.0
 ```
 
 ## Getting started
@@ -68,7 +68,7 @@ class MyApp extends StatelessWidget {
 }
 ```
 
-Twelve languages ship with the kit, and it follows your app's locale through
+Forty-nine languages ship with the kit, and it follows your app's locale through
 an ordinary `LocalizationsDelegate` — so `intl`, `easy_localization` and the
 rest work with it while `seed_ui` depends on none of them. See
 [Localization](doc/localization.md).

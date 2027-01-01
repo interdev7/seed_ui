@@ -15,6 +15,11 @@
 test/
 tool/
 
+# The moving pictures of the tour's effects are three times the size of all the
+# rest. The document names them by their address on GitHub, so it has them
+# wherever it is read.
+doc/effects/
+
 # What git already keeps out, said again.
 build/
 coverage/

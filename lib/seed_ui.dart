@@ -171,14 +171,20 @@ export 'src/components/data_display/tour.dart'
         TourController,
         TourFocus,
         TourGap,
+        TourLightning,
         TourMarker,
         TourMask,
+        TourOrbit,
         TourPlacement,
+        TourPlane,
         TourPulse,
+        TourRhythm,
         TourSparkles,
         TourSpotlight,
         TourSpotlightBuilder,
+        TourStage,
         TourToken,
+        TourVine,
         TourType;
 export 'src/components/data_display/tree.dart'
     show

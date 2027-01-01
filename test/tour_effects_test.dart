@@ -255,10 +255,16 @@ void main() {
       'TourBeam': (n) => TourBeam(cycles: n),
       'TourSparkles': (n) => TourSparkles(cycles: n),
       'TourArrow': (n) => TourArrow(cycles: n),
+      'TourOrbit': (n) => TourOrbit(cycles: n),
+      'TourLightning': (n) => TourLightning(cycles: n),
+      'TourRhythm': (n) => TourRhythm(cycles: n),
     };
     final once = <String, Widget>{
       'TourMarker': const TourMarker(),
       'TourFocus': const TourFocus(),
+      'TourVine': const TourVine(),
+      'TourStage': const TourStage(),
+      'TourPlane': const TourPlane(),
     };
 
     for (final MapEntry(key: name, value: make) in all.entries) {

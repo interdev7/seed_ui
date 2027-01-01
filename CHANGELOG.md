@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   circle flow into one another between steps.
 - `Tour.spotlightBuilder` and `TourStep.spotlightBuilder` draw round the
   spotlight, from the `TourSpotlight` they are handed.
-- Six effects ready for it: `TourPulse`, `TourBeam`, `TourSparkles`,
-  `TourArrow`, `TourMarker` and `TourFocus`. A frame of one repaints its own
+- Twelve effects ready for it: `TourPulse`, `TourBeam`, `TourSparkles`,
+  `TourArrow`, `TourMarker`, `TourFocus`, `TourOrbit`, `TourLightning`,
+  `TourRhythm`, `TourVine`, `TourStage` and `TourPlane`. A frame of one repaints its own
   layer and rebuilds nothing; `cycles` brings the endless ones to rest; all of
   them stand still when the system asks for less motion.
 - `TourStep.duration` and `TourStep.curve` time the journey to one step.

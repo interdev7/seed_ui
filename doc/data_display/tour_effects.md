@@ -1,7 +1,7 @@
 # Tour effects
 
-What is drawn round the spotlight of a [Tour](tour.md): six effects ready to
-use, and the geometry to draw your own.
+What is drawn round the spotlight of a [Tour](tour.md): twelve effects ready
+to use, and the geometry to draw your own.
 
 ```dart
 TourStep(
@@ -20,6 +20,12 @@ TourStep(
 | `TourArrow` | A hand-drawn arrow loops its way in, then nudges | until `cycles` |
 | `TourMarker` | A loop drawn round it as if with a marker | once |
 | `TourFocus` | Camera brackets close on it and lock with a flash | once |
+| `TourOrbit` | Little planets pass behind the target and in front | until `cycles` |
+| `TourLightning` | Electric arcs crackle along the edge | until `cycles` |
+| `TourRhythm` | An equaliser wrapped round it dances to a beat | until `cycles` |
+| `TourVine` | A vine grows round it, with leaves and flowers | once |
+| `TourStage` | Two stage lights sweep the screen and lock on it | once |
+| `TourPlane` | A paper plane circles in, trailing dashes, and lands | once |
 
 ## Properties
 
@@ -39,6 +45,17 @@ endless ones take `cycles`, the number of times to play before coming to rest.
 | `TourMarker` | `strokeWidth` | `3.5` | Thickness of the marker |
 | `TourFocus` | `strokeWidth` | `3` | Thickness of the brackets |
 | | `distance` | `44` | How far out they start |
+| `TourOrbit` | `count` | `3` | How many planets, each on its own orbit |
+| | `size` | `5` | The radius of a planet |
+| `TourLightning` | `bolts` | `3` | How many arcs strike in one `duration` |
+| | `strokeWidth` | `2` | Thickness of an arc |
+| `TourRhythm` | `height` | `18` | How tall a bar gets |
+| | `strokeWidth` | `3` | Thickness of a bar; the gaps follow it |
+| `TourVine` | `strokeWidth` | `2.5` | Thickness of the stem |
+| | `size` | `12` | The length of a leaf |
+| `TourStage` | `intensity` | `0.5` | Strength of the light at the lamp, from 0 to 1 |
+| `TourPlane` | `size` | `14` | Half the length of the plane |
+| | `strokeWidth` | `2` | Thickness of the trail |
 
 ## Playing and resting
 
@@ -48,6 +65,10 @@ endless effect does ask for frames for as long as its step is up; `cycles: 3`
 plays it three times and lets the tour go idle. In a widget test, that is also
 what lets `pumpAndSettle` return. With "reduce motion" on in the system all of
 them are drawn at rest.
+
+`TourLightning` swells and fades rather than blinks, and its defaults keep under
+three strikes a second, the limit WCAG sets for flashes. More `bolts` or a
+shorter `duration` can take it over that.
 
 ## An effect of your own
 

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
+import 'dart:ui' as ui show Gradient;
+import 'dart:ui' show PathMetric, PointMode;
 
 import 'package:flutter/widgets.dart';
 
@@ -306,6 +307,218 @@ class TourFocus extends StatelessWidget {
   );
 }
 
+/// Little planets on tilted orbits. They pass behind the target and come round
+/// in front of it.
+class TourOrbit extends StatelessWidget {
+  /// Creates an [TourOrbit].
+  const TourOrbit({
+    super.key,
+    this.color,
+    this.count = 3,
+    this.size = 5,
+    this.duration = const Duration(milliseconds: 3600),
+    this.cycles,
+  }) : assert(count > 0, 'an orbit needs a planet'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The planets' colour. Null takes the accent.
+  final Color? color;
+
+  /// How many planets there are, each on an orbit of its own.
+  final int count;
+
+  /// The radius of a planet.
+  final double size;
+
+  /// How long one turn takes.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color,
+    painter: (scene) => _OrbitPainter(scene, count, size),
+  );
+}
+
+/// Electric arcs that crackle along the edge of the spotlight.
+///
+/// Each strike swells and dies away rather than blinking, and with the defaults
+/// there are fewer than three a second — the limit accessibility guidelines set
+/// for flashes.
+class TourLightning extends StatelessWidget {
+  /// Creates a [TourLightning].
+  const TourLightning({
+    super.key,
+    this.color,
+    this.bolts = 3,
+    this.strokeWidth = 2,
+    this.duration = const Duration(milliseconds: 1600),
+    this.cycles,
+  }) : assert(bolts > 0, 'lightning needs a bolt'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The colour round the arcs' white core. Null takes the accent.
+  final Color? color;
+
+  /// How many arcs strike in one [duration].
+  final int bolts;
+
+  /// How thick an arc is.
+  final double strokeWidth;
+
+  /// How long one arc lives.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color,
+    painter: (scene) => _LightningPainter(scene, bolts, strokeWidth),
+  );
+}
+
+/// An equaliser wrapped round the spotlight, its bars dancing to a beat — for
+/// anything that plays, records or listens.
+class TourRhythm extends StatelessWidget {
+  /// Creates a [TourRhythm].
+  const TourRhythm({
+    super.key,
+    this.color,
+    this.height = 18,
+    this.strokeWidth = 3,
+    this.duration = const Duration(milliseconds: 2400),
+    this.cycles,
+  }) : assert(strokeWidth > 0, 'a bar needs a thickness'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The bars' colour; every other one is a lighter shade of it. Null takes the accent.
+  final Color? color;
+
+  /// How tall a bar gets.
+  final double height;
+
+  /// How thick a bar is. The gap between two is a little more.
+  final double strokeWidth;
+
+  /// How long the rhythm takes to come round.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color,
+    painter: (scene) => _RhythmPainter(scene, height, strokeWidth),
+  );
+}
+
+/// A vine that grows round the spotlight from both sides, puts out leaves and
+/// comes into flower. Nothing moves after that.
+class TourVine extends StatelessWidget {
+  /// Creates a [TourVine].
+  const TourVine({
+    super.key,
+    this.color,
+    this.strokeWidth = 2.5,
+    this.size = 12,
+    this.duration = const Duration(milliseconds: 2200),
+  }) : assert(size > 0, 'a leaf needs a size');
+
+  /// The vine's colour; the flowers are a lighter shade of it. Null takes the accent.
+  final Color? color;
+
+  /// How thick the stem is.
+  final double strokeWidth;
+
+  /// How long a leaf is.
+  final double size;
+
+  /// How long it takes to grow.
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: 1,
+    color: color,
+    painter: (scene) => _VinePainter(scene, strokeWidth, size),
+  );
+}
+
+/// Two stage lights that sweep the screen, find the target and lock on it.
+/// Nothing moves after that.
+class TourStage extends StatelessWidget {
+  /// Creates a [TourStage].
+  const TourStage({
+    super.key,
+    this.color,
+    this.intensity = 0.5,
+    this.duration = const Duration(milliseconds: 1900),
+  }) : assert(intensity >= 0 && intensity <= 1, 'intensity is from 0 to 1');
+
+  /// The tint of the light. Null takes the accent.
+  final Color? color;
+
+  /// How strong the light is at the lamp, from 0 to 1.
+  final double intensity;
+
+  /// How long the search takes.
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: 1,
+    color: color,
+    painter: (scene) => _StagePainter(scene, intensity),
+  );
+}
+
+/// A paper plane that circles in, leaving a dashed trail, and comes to rest
+/// beside the target. Nothing moves after that.
+class TourPlane extends StatelessWidget {
+  /// Creates a [TourPlane].
+  const TourPlane({
+    super.key,
+    this.color,
+    this.size = 14,
+    this.strokeWidth = 2,
+    this.duration = const Duration(milliseconds: 2400),
+  }) : assert(size > 0, 'a plane needs a size');
+
+  /// The colour of the plane and its trail. Null takes the accent.
+  final Color? color;
+
+  /// Half the length of the plane.
+  final double size;
+
+  /// How thick the trail is.
+  final double strokeWidth;
+
+  /// How long the flight takes.
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: 1,
+    color: color,
+    painter: (scene) => _PlanePainter(scene, size, strokeWidth),
+  );
+}
+
 /// What a painter is given: where it is, its ink and its clock.
 @immutable
 class _Scene {
@@ -484,6 +697,37 @@ abstract class _EffectPainter extends CustomPainter {
     ..strokeWidth = width
     ..color = fade(scene.color, alpha);
 
+  static const _white = Color(0xFFFFFFFF);
+
+  /// A lighter shade of the ink.
+  late final Color light = Color.lerp(scene.color, _white, 0.6)!;
+
+  /// The middle of the hole.
+  late final Offset centre = scene.spotlight.rect.size.center(Offset.zero);
+
+  /// Everything but the hole, for what must not be drawn over the target.
+  late final Path outside = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect((Offset.zero & scene.spotlight.rect.size).inflate(4000))
+    ..addPath(scene.outline(), Offset.zero);
+
+  /// From 0 to 1 over the first moments, so nothing pops up.
+  double get arriving => scene.still ? 1 : math.min(1, scene.time * 4);
+
+  /// A number from 0 to 1 that looks random and is the same every time.
+  static double noise(num seed) {
+    final v = math.sin(seed * 12.9898 + 4.1414) * 43758.5453;
+    return v - v.floorToDouble();
+  }
+
+  /// A point of [metric] and the way out of the hole there.
+  (Offset, Offset) spot(PathMetric metric, double offset) {
+    final at = metric.getTangentForOffset(offset % metric.length)!;
+    final n = Offset(-at.vector.dy, at.vector.dx);
+    final d = at.position - centre;
+    return (at.position, n.dx * d.dx + n.dy * d.dy < 0 ? -n : n);
+  }
+
   static Color fade(Color c, double alpha) =>
       c.withValues(alpha: c.a * alpha.clamp(0.0, 1.0));
 
@@ -585,7 +829,7 @@ class _BeamPainter extends _EffectPainter {
       canvas.drawCircle(
         tip,
         width * 0.9,
-        Paint()..color = _EffectPainter.fade(const Color(0xFFFFFFFF), 1 - rest),
+        Paint()..color = _EffectPainter.fade(_EffectPainter._white, 1 - rest),
       );
     }
   }
@@ -637,7 +881,6 @@ class _SparklesPainter extends _EffectPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final light = Color.lerp(scene.color, const Color(0xFFFFFFFF), 0.6)!;
     final rest = scene.settling;
     for (var i = 0; i < _places.length; i++) {
       // Each is at a point of its own from the first frame, and they come up
@@ -687,7 +930,7 @@ class _ArrowPainter extends _EffectPainter {
             ..moveTo(-96, -40)
             ..cubicTo(-74, -58, -38, -50, -40, -28)
             ..cubicTo(-42, -12, -64, -16, -60, -32)
-            ..cubicTo(-54, -52, -26, -40, 0, 0))
+            ..cubicTo(-55, -50, -34, -12, 0, 0))
           .computeMetrics()
           .first;
 
@@ -712,14 +955,36 @@ class _ArrowPainter extends _EffectPainter {
     return room.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   }
 
+  double? _reached;
+
+  /// How far the hole's edge is from [aim], going [away].
+  double _edge(Offset aim, Offset away) => _reached ??= () {
+    final hole = scene.outline();
+    var inside = 0.0, outside = scene.spotlight.rect.longestSide;
+    for (var i = 0; i < 10; i++) {
+      final mid = (inside + outside) / 2;
+      hole.contains(aim + away * mid) ? inside = mid : outside = mid;
+    }
+    return outside;
+  }();
+
   @override
   void paint(Canvas canvas, Size size) {
     final rect = scene.spotlight.rect;
-    final (Offset edge, double turn) = switch (_side) {
-      AxisDirection.left => (Offset(0, size.height / 2), 0.0),
-      AxisDirection.up => (Offset(size.width / 2, 0), math.pi / 2),
-      AxisDirection.right => (Offset(size.width, size.height / 2), math.pi),
-      AxisDirection.down => (Offset(size.width / 2, size.height), -math.pi / 2),
+    // What it aims at: inside the target, as deep as the target is thin, so on
+    // a wide one it is not the far middle.
+    final deep = size.shortestSide / 2;
+    final (Offset aim, double turn) = switch (_side) {
+      AxisDirection.left => (Offset(deep, size.height / 2), 0.0),
+      AxisDirection.up => (Offset(size.width / 2, deep), math.pi / 2),
+      AxisDirection.right => (
+        Offset(size.width - deep, size.height / 2),
+        math.pi,
+      ),
+      AxisDirection.down => (
+        Offset(size.width / 2, size.height - deep),
+        -math.pi / 2,
+      ),
     };
     // The line bows to its own left; near an edge of the screen it is turned
     // over, so the curl stays on it.
@@ -736,19 +1001,23 @@ class _ArrowPainter extends _EffectPainter {
         ? 0.0
         : math.sin(scene.time % 1 * math.pi);
 
+    // It lands at a slant, so the tip stands off the aim along that slant:
+    // over the middle of the edge it would point past the target.
+    final angle = _line.getTangentForOffset(_line.length)!.vector.direction;
+    final away = Offset.fromDirection(turn + (bows ? angle : -angle) + math.pi);
+    final tip = aim + away * (_edge(aim, away) + 8 + 8 * nudge);
+
     canvas
       ..save()
-      ..translate(edge.dx, edge.dy)
+      ..translate(tip.dx, tip.dy)
       ..rotate(turn)
-      ..scale(1, bows ? 1 : -1)
-      ..translate(-8 - 8 * nudge, 0);
+      ..scale(1, bows ? 1 : -1);
     final pen = stroke(width, 1);
     if (ink > 0) canvas.drawPath(_line.extractPath(0, _line.length * ink), pen);
 
     // The head opens once the line has landed.
     final open = ((drawn - _landing) / (1 - _landing)).clamp(0.0, 1.0);
     if (open > 0) {
-      final angle = _line.getTangentForOffset(_line.length)!.vector.direction;
       for (final side in const [-1, 1]) {
         canvas.drawLine(
           Offset.zero,
@@ -864,4 +1133,521 @@ class _FocusPainter extends _EffectPainter {
       canvas.drawPath(_hole, stroke(2 + 8 * flash, 0.8 * (1 - flash)));
     }
   }
+}
+
+class _OrbitPainter extends _EffectPainter {
+  _OrbitPainter(super.scene, this.count, this.radius);
+
+  final int count;
+  final double radius;
+
+  @override
+  List<Object?> get look => [count, radius];
+
+  static const _tail = 9;
+
+  late final Size _hole = scene.spotlight.rect.size;
+  late final double _long = _hole.longestSide / 2 + 28;
+  late final double _short = _hole.shortestSide / 2 * 0.55 + 6;
+
+  /// Orbits fan out like an atom's round a square, and lie nearly flat along
+  /// a wide target, where the same fan would take half the screen.
+  double _tilt(int i) {
+    final along = _hole.height > _hole.width ? math.pi / 2 : 0.0;
+    if (count == 1) {
+      return along - 0.35 * _hole.shortestSide / _hole.longestSide;
+    }
+    final fan = math.pi * (1 - 1 / count) * (i / (count - 1) - 0.5);
+    return along + fan * _hole.shortestSide / _hole.longestSide;
+  }
+
+  late final Path _rings = () {
+    final path = Path();
+    for (var i = 0; i < count; i++) {
+      final m = Matrix4.translationValues(centre.dx, centre.dy, 0)
+        ..rotateZ(_tilt(i));
+      path.addPath(
+        Path()..addOval(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: _long * 2,
+            height: _short * 2,
+          ),
+        ),
+        Offset.zero,
+        matrix4: m.storage,
+      );
+    }
+    return path;
+  }();
+
+  Offset _at(int i, double angle) {
+    final x = math.cos(angle) * _long, y = math.sin(angle) * _short;
+    final t = _tilt(i), c = math.cos(t), s = math.sin(t);
+    return centre + Offset(x * c - y * s, x * s + y * c);
+  }
+
+  void _planets(Canvas canvas, {required bool front}) {
+    for (var i = 0; i < count; i++) {
+      // At rest they stand at the ends of their orbits, clear of the target.
+      // From opposite ends, so they are never all behind it at once.
+      final angle =
+          (i.isEven ? -0.3 : math.pi - 0.3) + scene.time * 2 * math.pi;
+      if (math.sin(angle) >= 0 != front) continue;
+      for (var j = scene.still ? 0 : _tail; j >= 0; j--) {
+        final a = angle - j * 0.07;
+        // Nearer is larger.
+        final near = 0.85 + 0.3 * math.sin(a);
+        final fresh = 1 - j / (_tail + 1);
+        if (front && j == 0) {
+          // A rim, or it is lost against a target of its own colour.
+          canvas.drawCircle(
+            _at(i, a),
+            radius * near + 1.5,
+            Paint()
+              ..color = _EffectPainter.fade(_EffectPainter._white, arriving),
+          );
+        }
+        canvas.drawCircle(
+          _at(i, a),
+          radius * near * (j == 0 ? 1 : 0.75 * fresh),
+          Paint()
+            ..color = _EffectPainter.fade(
+              j == 0 && i.isOdd ? light : scene.color,
+              (j == 0 ? 1 : 0.35 * fresh) * arriving,
+            ),
+        );
+      }
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..save()
+      ..clipPath(outside)
+      ..drawPath(_rings, stroke(1.25, 0.55 * arriving));
+    _planets(canvas, front: false);
+    canvas.restore();
+    _planets(canvas, front: true);
+  }
+}
+
+class _LightningPainter extends _EffectPainter {
+  _LightningPainter(super.scene, this.bolts, this.width);
+
+  final int bolts;
+  final double width;
+
+  @override
+  List<Object?> get look => [bolts, width];
+
+  static const _joints = 16;
+
+  late final Path _hole = scene.outline();
+  late final PathMetric? _edge = scene.outline(5).computeMetrics().firstOrNull;
+
+  /// One arc, [life] of the way through: it writhes between two shapes, and
+  /// forks outwards from its middle.
+  void _strike(
+    Canvas canvas,
+    PathMetric edge,
+    int seed,
+    double life,
+    double a,
+  ) {
+    if (a <= 0.01) return;
+    final span = math.max(70.0, edge.length * 0.3);
+    final from = _EffectPainter.noise(seed) * edge.length;
+    final path = Path();
+    for (var j = 0; j <= _joints; j++) {
+      final (p, out) = spot(edge, from + span * j / _joints);
+      final n = _EffectPainter.noise(seed * 31 + j);
+      final m = _EffectPainter.noise(seed * 57 + j);
+      final off = (n + (m - n) * life) * 13 * math.sin(j / _joints * math.pi);
+      final q = p + out * off;
+      j == 0 ? path.moveTo(q.dx, q.dy) : path.lineTo(q.dx, q.dy);
+    }
+    final (root, out) = spot(edge, from + span * 0.5);
+    final along = Offset(-out.dy, out.dx);
+    path.moveTo(root.dx + out.dx * 6, root.dy + out.dy * 6);
+    for (var j = 1; j <= 4; j++) {
+      final sway = (_EffectPainter.noise(seed * 91 + j) - 0.5) * 16 + j * 3;
+      final q = root + out * (6 + j * 6.5) + along * sway;
+      path.lineTo(q.dx, q.dy);
+    }
+    canvas
+      ..drawPath(path, stroke(width * 4.5, 0.3 * a))
+      ..drawPath(path, stroke(width * 2, 0.95 * a))
+      ..drawPath(
+        path,
+        stroke(width * 0.8, 1)
+          ..color = _EffectPainter.fade(_EffectPainter._white, a),
+      );
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rest = scene.settling;
+    canvas.drawPath(_hole, stroke(width, 0.6 + 0.4 * rest));
+    final edge = _edge;
+    if (edge == null) return;
+    for (var i = 0; i < bolts; i++) {
+      // The still picture, which the last cycle fades to.
+      _strike(canvas, edge, i * 7 + 3, 0, rest);
+      if (rest == 1) continue;
+      final age = scene.time + i / bolts;
+      final life = age % 1;
+      final swell = life < 0.12 ? life / 0.12 : 1 - (life - 0.12) / 0.88;
+      _strike(
+        canvas,
+        edge,
+        age.floor() * bolts + i + 11,
+        life,
+        swell * arriving * (1 - rest),
+      );
+    }
+  }
+}
+
+class _RhythmPainter extends _EffectPainter {
+  _RhythmPainter(super.scene, this.height, this.width);
+
+  final double height;
+  final double width;
+
+  @override
+  List<Object?> get look => [height, width];
+
+  /// Where each bar stands and which way it grows.
+  late final List<(Offset, Offset)> _bars = () {
+    final edge = scene.outline(5).computeMetrics().firstOrNull;
+    if (edge == null) return const <(Offset, Offset)>[];
+    // An even number, so the two shades alternate across the seam as well.
+    final n = (edge.length / (width * 2.4) / 2).floor().clamp(4, 80) * 2;
+    return [for (var i = 0; i < n; i++) spot(edge, edge.length * i / n)];
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = scene.time * 2 * math.pi;
+    final dark = <Offset>[], pale = <Offset>[];
+    for (var i = 0; i < _bars.length; i++) {
+      final (p, out) = _bars[i];
+      // Whole turns only, so the rhythm meets itself where it comes round.
+      final a = math.sin(4 * t + _EffectPainter.noise(i) * 2 * math.pi);
+      final b = math.sin(3 * t + _EffectPainter.noise(i + 500) * 2 * math.pi);
+      final level = math.pow((2 + a + b) / 4, 1.4) * arriving;
+      (i.isEven ? dark : pale)
+        ..add(p)
+        ..add(p + out * (1 + (height - 1) * level));
+    }
+    // One call for each shade, however many bars there are.
+    canvas
+      ..drawPoints(PointMode.lines, dark, stroke(width, 1))
+      ..drawPoints(PointMode.lines, pale, stroke(width, 1)..color = light);
+  }
+}
+
+class _VinePainter extends _EffectPainter {
+  _VinePainter(super.scene, this.width, this.leaf);
+
+  final double width;
+  final double leaf;
+
+  @override
+  List<Object?> get look => [width, leaf];
+
+  /// The share of the time the stem takes; the last leaves open in the rest.
+  static const _growing = 0.72;
+
+  /// A leaf of length 1, its stalk at the origin.
+  static final Path _blade = Path()
+    ..quadraticBezierTo(0.35, -0.48, 1, 0)
+    ..quadraticBezierTo(0.35, 0.48, 0, 0)
+    ..close();
+
+  static final Path _petals = () {
+    final path = Path();
+    for (var i = 0; i < 5; i++) {
+      path.addOval(
+        Rect.fromCircle(
+          center: Offset.fromDirection(i * 2 * math.pi / 5, 0.55),
+          radius: 0.42,
+        ),
+      );
+    }
+    return path;
+  }();
+
+  late final PathMetric? _edge = scene.outline(8).computeMetrics().firstOrNull;
+
+  /// Where it comes out of the ground: the lowest point, nearest the middle.
+  late final double _root = () {
+    final edge = _edge!;
+    var best = 0.0, score = double.negativeInfinity;
+    for (var i = 0; i < 90; i++) {
+      final at = edge.length * i / 90;
+      final p = edge.getTangentForOffset(at)!.position;
+      final s = p.dy - (p.dx - centre.dx).abs() * 0.1;
+      if (s > score) (best, score) = (at, s);
+    }
+    return best;
+  }();
+
+  Offset _stem(int way, double along) {
+    final (p, out) = spot(_edge!, _root + way * along);
+    return p + out * (2.5 * math.sin(along / 11));
+  }
+
+  late final List<PathMetric> _stems = [
+    for (final way in const [-1, 1])
+      () {
+        final half = _edge!.length / 2;
+        final n = math.max(8, (half / 5).ceil());
+        final start = _stem(way, 0);
+        final path = Path()..moveTo(start.dx, start.dy);
+        for (var i = 1; i <= n; i++) {
+          final p = _stem(way, half * i / n);
+          path.lineTo(p.dx, p.dy);
+        }
+        return path.computeMetrics().first;
+      }(),
+  ];
+
+  /// What grows on it: where, turned how, at what point of the stem's growth,
+  /// and whether it is a flower.
+  late final List<(Offset, double, double, bool)> _buds = () {
+    final edge = _edge!;
+    final half = edge.length / 2;
+    final n = math.max(3, (half / (leaf * 1.45)).floor());
+    return [
+      for (final way in const [-1, 1])
+        for (var i = 0; i < n; i++)
+          () {
+            final share = (i + 0.6) / n;
+            final at = half * share;
+            final (_, out) = spot(edge, _root + way * at);
+            final lean = (i.isEven ? 0.75 : -0.35) * way;
+            return (
+              _stem(way, at),
+              out.direction + lean,
+              share,
+              i % 4 == (way == 1 ? 2 : 0),
+            );
+          }(),
+    ];
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (_edge == null) return;
+    final time = scene.still ? 1.0 : scene.time.clamp(0.0, 1.0);
+    final grown = Curves.easeInOut.transform(math.min(1, time / _growing));
+    final pen = stroke(width, 1);
+    for (final stem in _stems) {
+      if (grown > 0) {
+        canvas.drawPath(stem.extractPath(0, stem.length * grown), pen);
+      }
+    }
+    final ink = Paint()..color = scene.color;
+    final petal = Paint()..color = light;
+    final heart = Paint()..color = _EffectPainter._white;
+    for (final (at, turn, share, flower) in _buds) {
+      // Each opens as the stem goes by, the last ones after it is done.
+      final age = (time - share * _growing * 0.95) / 0.26;
+      if (age <= 0) continue;
+      final open = Curves.easeOutBack.transform(math.min(1, age));
+      canvas
+        ..save()
+        ..translate(at.dx, at.dy)
+        ..rotate(turn)
+        ..scale(leaf * open);
+      if (flower) {
+        canvas
+          ..translate(0.55, 0)
+          ..drawPath(_petals, petal)
+          ..drawCircle(Offset.zero, 0.3, ink)
+          ..drawCircle(Offset.zero, 0.14, heart);
+      } else {
+        canvas.drawPath(_blade, ink);
+      }
+      canvas.restore();
+    }
+  }
+}
+
+class _StagePainter extends _EffectPainter {
+  _StagePainter(super.scene, this.intensity);
+
+  final double intensity;
+
+  @override
+  List<Object?> get look => [intensity];
+
+  /// The share of the time spent searching; the rest is the flash.
+  static const _search = 0.8;
+
+  late final Path _hole = scene.outline();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final time = scene.still ? 1.0 : scene.time.clamp(0.0, 1.0);
+    final sought = math.min(1.0, time / _search);
+    final astray = 1 - Curves.easeInOutCubic.transform(sought);
+    final rect = scene.spotlight.rect, screen = scene.screen;
+    // From above, unless the target is too close to it for a beam to show.
+    final above = rect.top >= 120 || rect.top > screen.height - rect.bottom;
+    final y = (above ? -24.0 : screen.height + 24) - rect.top;
+
+    canvas
+      ..save()
+      ..clipPath(outside);
+    for (final side in const [-1, 1]) {
+      final lamp = Offset(screen.width * (0.5 + side * 0.38) - rect.left, y);
+      final swing = math.cos(sought * math.pi * 2.5);
+      final aim =
+          centre +
+          Offset(
+            side * swing * astray * screen.width * 0.45,
+            math.sin(sought * math.pi * 3 + side) * astray * 90,
+          );
+      final way = aim - lamp;
+      if (way.distance < 1) continue;
+      final across = Offset(-way.dy, way.dx) / way.distance;
+      final wide = size.width / 2 + 14, tall = size.height / 2 + 14;
+      // The pool of light is an ellipse, and the beam meets it where it is
+      // widest as seen from the lamp: one outline, with no corner sticking out.
+      final reach = Offset(across.dx * wide, across.dy * tall).distance;
+      final rim = Offset(
+        across.dx * wide * wide / reach,
+        across.dy * tall * tall / reach,
+      );
+      final a = aim + rim, b = aim - rim;
+      final l = lamp + across * 5, r = lamp - across * 5;
+      final colour = Color.lerp(light, _EffectPainter._white, 0.3)!;
+      final glow = intensity * math.min(1.0, sought * 5);
+      canvas.drawPath(
+        Path()
+          // The way round an oval is drawn, or the two would cancel out.
+          ..moveTo(r.dx, r.dy)
+          ..lineTo(b.dx, b.dy)
+          ..lineTo(a.dx, a.dy)
+          ..lineTo(l.dx, l.dy)
+          ..close()
+          ..addOval(
+            Rect.fromCenter(center: aim, width: wide * 2, height: tall * 2),
+          ),
+        Paint()
+          ..shader = ui.Gradient.linear(lamp, aim, [
+            _EffectPainter.fade(colour, glow),
+            _EffectPainter.fade(colour, glow * 0.55),
+          ]),
+      );
+    }
+    canvas.restore();
+
+    final lock = ((time - _search) / (1 - _search)).clamp(0.0, 1.0);
+    if (lock > 0) {
+      canvas.drawPath(_hole, stroke(2.5, lock));
+      if (lock < 1) {
+        canvas.drawPath(_hole, stroke(3 + 12 * lock, 0.6 * (1 - lock)));
+      }
+    }
+  }
+}
+
+class _PlanePainter extends _EffectPainter {
+  _PlanePainter(super.scene, this.radius, this.width);
+
+  final double radius;
+  final double width;
+
+  @override
+  List<Object?> get look => [radius, width];
+
+  /// A spiral in from afar, which ends on the side the panel is not on.
+  late final PathMetric _flight = () {
+    final size = scene.spotlight.rect.size;
+    final end = switch (scene.spotlight.panelSide) {
+      AxisDirection.up => math.pi / 2,
+      AxisDirection.left => 0.0,
+      AxisDirection.right => math.pi,
+      _ => -math.pi / 2,
+    };
+    const steps = 90;
+    final path = Path();
+    for (var i = 0; i <= steps; i++) {
+      final left = 1 - i / steps;
+      final a = end + 0.35 - left * 2.3 * math.pi;
+      final far = radius + 14 + 130 * math.pow(left, 1.5);
+      final p =
+          centre +
+          Offset(
+            math.cos(a) * (size.width / 2 + far),
+            math.sin(a) * (size.height / 2 + far),
+          );
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    return path.computeMetrics().first;
+  }();
+
+  /// The trail as loose ends, two to a dash.
+  late final List<Offset> _dashes = [
+    for (var at = 0.0; at + 6 < _flight.length; at += 13) ...[
+      _flight.getTangentForOffset(at)!.position,
+      _flight.getTangentForOffset(at + 6)!.position,
+    ],
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final time = scene.still ? 1.0 : scene.time.clamp(0.0, 1.0);
+    final flown = _flight.length * Curves.easeOutSine.transform(time);
+    // Up to the plane's tail, and not under it.
+    final dashes = ((flown - radius - 6) / 13).floor().clamp(
+      0,
+      _dashes.length ~/ 2,
+    );
+    if (dashes > 0) {
+      canvas.drawPoints(
+        PointMode.lines,
+        _dashes.sublist(0, dashes * 2),
+        stroke(width, 0.75),
+      );
+    }
+
+    final at = _flight.getTangentForOffset(flown)!;
+    canvas
+      ..save()
+      ..translate(at.position.dx, at.position.dy)
+      ..rotate(at.vector.direction)
+      // It banks on the way and levels out to land.
+      ..scale(radius, radius * (1 - 0.3 * math.sin(time * math.pi * 3).abs()));
+    final near = Paint()..color = scene.color;
+    canvas
+      ..drawPath(_wing, Paint()..color = _EffectPainter._white)
+      ..drawPath(_wing.transform(_flip), Paint()..color = light)
+      ..drawPath(_keel, near)
+      ..drawPath(_wing, _rim)
+      ..drawPath(_wing.transform(_flip), _rim)
+      ..restore();
+  }
+
+  late final Paint _rim = stroke(1.5 / radius, 1);
+
+  static final _flip = Matrix4.diagonal3Values(1, -1, 1).storage;
+
+  static final Path _wing = Path()
+    ..moveTo(1, 0)
+    ..lineTo(-0.9, -0.8)
+    ..lineTo(-0.5, -0.1)
+    ..close();
+
+  static final Path _keel = Path()
+    ..moveTo(1, 0)
+    ..lineTo(-0.5, -0.1)
+    ..lineTo(-0.75, 0)
+    ..lineTo(-0.5, 0.1)
+    ..close();
 }

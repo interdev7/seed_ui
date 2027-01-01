@@ -598,9 +598,8 @@ class Tour extends StatefulWidget {
   /// one another.
   final ShapeBorder? shape;
 
-  /// Draws round the hole: one of the kit's effects — `TourPulse`, `TourBeam`,
-  /// `TourSparkles`, `TourArrow`, `TourMarker`, `TourFocus` — or a widget of
-  /// your own.
+  /// Draws round the hole: one of the kit's twelve effects, such as `TourPulse`
+  /// or `TourArrow`, or a widget of your own.
   ///
   /// What it returns is laid out at the size of the hole, over the mask and
   /// under the panel. It may paint outside itself, and takes no taps.

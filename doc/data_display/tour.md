@@ -192,8 +192,8 @@ default rectangle.
 
 ### Effects
 
-`spotlightBuilder` draws round the hole, over the mask and under the panel. Six
-effects are ready for it, and it takes a widget of your own — see
+`spotlightBuilder` draws round the hole, over the mask and under the panel.
+Twelve effects are ready for it, and it takes a widget of your own — see
 [Tour effects](tour_effects.md):
 
 ```dart

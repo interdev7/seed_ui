@@ -74,6 +74,8 @@ void main() {
     await _pumpDemo(tester);
 
     for (final placement in TourPlacement.values) {
+      await tester.ensureVisible(find.text(placement.name));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(placement.name));
       await tester.pumpAndSettle();
 
@@ -146,8 +148,8 @@ void main() {
 
   testWidgets('every spotlight effect plays', (tester) async {
     await _pumpDemo(tester);
-    await tester.ensureVisible(find.text('All six'));
-    await tester.tap(find.text('All six'));
+    await tester.ensureVisible(find.text('All twelve'));
+    await tester.tap(find.text('All twelve'));
     for (final effect in [
       TourPulse,
       TourBeam,
@@ -155,18 +157,24 @@ void main() {
       TourArrow,
       TourMarker,
       TourFocus,
+      TourOrbit,
+      TourLightning,
+      TourRhythm,
+      TourVine,
+      TourStage,
+      TourPlane,
     ]) {
       // Not pumpAndSettle: the endless ones never do.
       for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byType(effect), findsOneWidget);
-      if (effect == TourFocus) break;
+      if (effect == TourPlane) break;
       await tester.tap(find.text('Next'));
     }
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
-    expect(find.byType(TourFocus), findsNothing);
+    expect(find.byType(TourPlane), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

@@ -124,7 +124,7 @@ class _TourDemoState extends State<TourDemo> {
             // spotlight has to follow a target that moves with its scroller.
             Group('A tour of the whole page', _playground(t)),
 
-            // Six ways to light a target, and the shapes they are drawn round.
+            // Twelve ways to light a target, and the shapes they are drawn round.
             Group('Spotlight shapes and effects', _effectTargets(t)),
 
             // Every placement in turn, against a target in the middle.
@@ -426,7 +426,7 @@ class _TourDemoState extends State<TourDemo> {
             variant: ButtonVariant.solid,
             color: ButtonColor.primary,
             onPressed: _effects.open,
-            child: const Text('All six'),
+            child: const Text('All twelve'),
           ),
           for (final (i, step) in _effectSteps.indexed)
             Button(
@@ -602,6 +602,48 @@ class _TourDemoState extends State<TourDemo> {
       title: const Text('TourFocus'),
       description: const Text('Brackets close in and lock.'),
       spotlightBuilder: (_, _) => const TourFocus(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourOrbit'),
+      description: const Text('Planets that pass behind it and in front.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourOrbit(),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourLightning'),
+      description: const Text('Electric arcs along the edge.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourLightning(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourRhythm'),
+      description: const Text('An equaliser, for anything that plays.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourRhythm(),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourVine'),
+      description: const Text('It grows, puts out leaves and flowers.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourVine(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourStage'),
+      description: const Text('Two lights look for it and lock.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourStage(),
+    ),
+    TourStep(
+      target: _field,
+      title: const Text('TourPlane'),
+      description: const Text('A paper plane circles in and lands.'),
+
+      spotlightBuilder: (_, _) => const TourPlane(),
     ),
   ];
 

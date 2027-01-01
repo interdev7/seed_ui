@@ -174,6 +174,8 @@ class TourBeam extends StatelessWidget {
 
 /// Four-pointed stars that twinkle round the spotlight — for something a
 /// little magical.
+///
+/// Each comes up somewhere else every time, and of another size.
 class TourSparkles extends StatelessWidget {
   /// Creates a [TourSparkles].
   const TourSparkles({
@@ -1350,17 +1352,33 @@ class _SparklesPainter extends _EffectPainter {
     ..quadraticBezierTo(-0.12, -0.12, 0, -1)
     ..close();
 
-  /// The golden ratio's fraction: steps of it never bunch up.
-  static double _spot(int i, [double seed = 0]) =>
-      (i * 0.6180339887 + seed) % 1;
+  late final PathMetric? _round = scene
+      .outline(radius)
+      .computeMetrics()
+      .firstOrNull;
 
-  /// Where each star sits: round the outline, at a distance of its own.
-  late final List<Offset> _places = [
-    if (scene.outline(radius).computeMetrics().firstOrNull case final m?)
-      for (var i = 0; i < count; i++)
-        if (m.getTangentForOffset((i + 0.5) / count * m.length) case final at?)
-          at.position + _outward(at.position) * (radius * 1.6 * _spot(i, 0.3)),
-  ];
+  /// How far into its life star [i] is when the clock starts. Steps of the
+  /// golden ratio never bunch up, so they do not come up together.
+  static double _phase(int i) => 0.2 + 0.8 * ((i * 0.6180339887) % 1);
+
+  /// Where star [i] comes up for the [turn]th time: anywhere round the outline
+  /// and at any distance, but never on top of another.
+  ///
+  /// There are twice as many stretches of outline as stars. All that are on
+  /// the same turn are dealt different ones, and those a turn ahead take the
+  /// stretches in between.
+  Offset? _place(int i, int turn) {
+    final round = _round;
+    if (round == null) return null;
+    final dealt = (_EffectPainter.noise(turn * 5 + 2) * count).floor();
+    final stretch = 2 * ((i + dealt) % count) + turn % 2;
+    final chance = _EffectPainter.noise(turn * 131 + i * 7 + 3);
+    final along = (stretch + 0.1 + 0.8 * chance) / (2 * count);
+    final at = round.getTangentForOffset(along * round.length)?.position;
+    if (at == null) return null;
+    final off = _EffectPainter.noise(turn * 71 + i * 13 + 11);
+    return at + _outward(at) * (radius * 2 * off);
+  }
 
   Offset _outward(Offset p) {
     final d = p - scene.spotlight.rect.size.center(Offset.zero);
@@ -1369,20 +1387,31 @@ class _SparklesPainter extends _EffectPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rest = scene.settling;
-    for (var i = 0; i < _places.length; i++) {
-      // Each is at a point of its own from the first frame, and they come up
-      // together.
-      final twinkle =
-          math.sin((scene.time + _spot(i)) % 1 * math.pi) *
-          math.min(1.0, scene.time * 4);
-      final grown = twinkle + (1 - twinkle) * rest;
+    final time = scene.time, last = scene.cycles;
+    for (var i = 0; i < count; i++) {
+      final phase = _phase(i), age = time + phase;
+      final turn = age.floor(), life = age - turn;
+      var grown = math.sin(life * math.pi) * math.min(1.0, time * 4);
+      if (scene.still) {
+        grown = 1;
+      } else if (last != null && turn >= last) {
+        // Its last time up: it stays.
+        grown = math.max(
+          grown,
+          Curves.easeOut.transform(math.min(1, life / phase)),
+        );
+      }
       if (grown <= 0.01) continue;
+      final at = _place(i, turn);
+      if (at == null) continue;
+      // Another size every time, and more small ones than large.
+      final chance = _EffectPainter.noise(turn * 37 + i * 17 + 29);
+      final full = radius * (0.35 + 0.65 * math.pow(chance, 1.3));
       canvas
         ..save()
-        ..translate(_places[i].dx, _places[i].dy)
+        ..translate(at.dx, at.dy)
         ..rotate((1 - grown) * 0.9)
-        ..scale(radius * (0.5 + 0.5 * _spot(i, 0.7)) * grown)
+        ..scale(full * grown)
         ..drawPath(
           _star,
           Paint()
@@ -1622,10 +1651,23 @@ class _OrbitPainter extends _EffectPainter {
   @override
   List<Object?> get look => [count, radius];
 
-  static const _tail = 9;
+  /// How much of its orbit a planet trails behind it, in radians.
+  static const _tail = 0.75;
 
   late final Size _hole = scene.spotlight.rect.size;
-  late final double _long = _hole.longestSide / 2 + 28;
+
+  /// Half the length of each orbit. Its ends have to be clear of the target,
+  /// whichever way it lies: that is where a planet passes from behind it to the
+  /// front.
+  late final List<double> _long = [
+    for (var i = 0; i < count; i++)
+      math.min(
+            _hole.width / 2 / math.max(1e-6, math.cos(_tilt(i)).abs()),
+            _hole.height / 2 / math.max(1e-6, math.sin(_tilt(i)).abs()),
+          ) +
+          23 +
+          radius,
+  ];
   late final double _short = _hole.shortestSide / 2 * 0.55 + 6;
 
   /// Orbits fan out like an atom's round a square, and lie nearly flat along
@@ -1648,7 +1690,7 @@ class _OrbitPainter extends _EffectPainter {
         Path()..addOval(
           Rect.fromCenter(
             center: Offset.zero,
-            width: _long * 2,
+            width: _long[i] * 2,
             height: _short * 2,
           ),
         ),
@@ -1660,42 +1702,89 @@ class _OrbitPainter extends _EffectPainter {
   }();
 
   Offset _at(int i, double angle) {
-    final x = math.cos(angle) * _long, y = math.sin(angle) * _short;
+    final x = math.cos(angle) * _long[i], y = math.sin(angle) * _short;
     final t = _tilt(i), c = math.cos(t), s = math.sin(t);
     return centre + Offset(x * c - y * s, x * s + y * c);
   }
 
+  /// What planet [i] trails from [from] to [to], when it is at [head] itself:
+  /// one shape that narrows to nothing and fades on the way.
+  void _trail(Canvas canvas, int i, double from, double to, double head) {
+    const pieces = 14;
+    final left = <Offset>[], right = <Offset>[];
+    for (var k = 0; k <= pieces; k++) {
+      final a = from + (to - from) * k / pieces;
+      final at = _at(i, a);
+      final run = _at(i, a + 0.01) - _at(i, a - 0.01);
+      final side = Offset(-run.dy, run.dx) / math.max(1e-6, run.distance);
+      final wide =
+          radius * _near(a) * 0.8 * math.max(0, 1 - (head - a) / _tail);
+      left.add(at + side * wide);
+      right.add(at - side * wide);
+    }
+    final c = _at(i, head);
+    canvas.drawPath(
+      Path()..addPolygon([...left, ...right.reversed], true),
+      Paint()
+        ..shader = ui.Gradient.radial(
+          c,
+          math.max(1, (_at(i, head - _tail) - c).distance),
+          [
+            _EffectPainter.fade(scene.color, 0.6 * arriving),
+            _EffectPainter.fade(scene.color, 0),
+          ],
+        ),
+    );
+  }
+
+  /// Nearer is larger.
+  static double _near(double angle) => 0.85 + 0.3 * math.sin(angle);
+
   void _planets(Canvas canvas, {required bool front}) {
+    // The last turn slows down to a stop, and the trail catches up.
+    final rest = scene.settling;
+    final turned = scene.still
+        ? 0.0
+        : scene.time + rest * rest - rest * rest * rest;
+    final tail = _tail * (1 - _EffectPainter.ramp(rest, 0.5, 1));
     for (var i = 0; i < count; i++) {
       // At rest they stand at the ends of their orbits, clear of the target.
       // From opposite ends, so they are never all behind it at once.
-      final angle =
-          (i.isEven ? -0.3 : math.pi - 0.3) + scene.time * 2 * math.pi;
-      if (math.sin(angle) >= 0 != front) continue;
-      for (var j = scene.still ? 0 : _tail; j >= 0; j--) {
-        final a = angle - j * 0.07;
-        // Nearer is larger.
-        final near = 0.85 + 0.3 * math.sin(a);
-        final fresh = 1 - j / (_tail + 1);
-        if (front && j == 0) {
-          // A rim, or it is lost against a target of its own colour.
-          canvas.drawCircle(
-            _at(i, a),
-            radius * near + 1.5,
-            Paint()
-              ..color = _EffectPainter.fade(_EffectPainter._white, arriving),
-          );
+      final angle = (i.isEven ? -0.3 : math.pi - 0.3) + turned * 2 * math.pi;
+      if (tail > 0.01) {
+        // A planet that has come round still trails from the other side.
+        final end = (angle / math.pi).floor() * math.pi;
+        final from = angle - tail;
+        for (final (a, b) in [
+          if (from < end) (from, end),
+          (math.max(from, end), angle),
+        ]) {
+          if (math.sin((a + b) / 2) >= 0 == front) {
+            _trail(canvas, i, a, b, angle);
+          }
         }
+      }
+      final height = math.sin(angle);
+      if (height >= 0 != front) continue;
+      final at = _at(i, angle), size = radius * _near(angle);
+      if (front) {
+        // A rim, or it is lost against a target of its own colour. It grows
+        // on the way round.
         canvas.drawCircle(
-          _at(i, a),
-          radius * near * (j == 0 ? 1 : 0.75 * fresh),
-          Paint()
-            ..color = _EffectPainter.fade(
-              j == 0 && i.isOdd ? light : scene.color,
-              (j == 0 ? 1 : 0.35 * fresh) * arriving,
-            ),
+          at,
+          size + 1.5 * _EffectPainter.ramp(height, 0, 0.5),
+          Paint()..color = _EffectPainter.fade(_EffectPainter._white, arriving),
         );
       }
+      canvas.drawCircle(
+        at,
+        size,
+        Paint()
+          ..color = _EffectPainter.fade(
+            i.isOdd ? light : scene.color,
+            arriving,
+          ),
+      );
     }
   }
 

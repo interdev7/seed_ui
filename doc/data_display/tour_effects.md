@@ -16,7 +16,7 @@ TourStep(
 | --- | --- | --- |
 | `TourPulse` | Waves leave the edge and fade | until `cycles` |
 | `TourBeam` | A streak of light runs round the edge | until `cycles` |
-| `TourSparkles` | Four-pointed stars twinkle round it | until `cycles` |
+| `TourSparkles` | Four-pointed stars twinkle round it, each time elsewhere and of another size | until `cycles` |
 | `TourArrow` | A hand-drawn arrow loops its way in, then nudges | until `cycles` |
 | `TourMarker` | A loop drawn round it as if with a marker | once |
 | `TourFocus` | Camera brackets close on it and lock with a flash | once |

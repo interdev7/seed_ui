@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.34.0
+
+### Added
+
+- `Tour.shape` and `TourStep.shape`: the hole in the mask takes any
+  `ShapeBorder` — a circle, a stadium, a star, one of your own. Taps go through
+  the shape itself rather than its bounds, and a rectangle, a stadium and a
+  circle flow into one another between steps.
+- `Tour.spotlightBuilder` and `TourStep.spotlightBuilder` draw round the
+  spotlight, from the `TourSpotlight` they are handed.
+- Six effects ready for it: `TourPulse`, `TourBeam`, `TourSparkles`,
+  `TourArrow`, `TourMarker` and `TourFocus`. A frame of one repaints its own
+  layer and rebuilds nothing; `cycles` brings the endless ones to rest; all of
+  them stand still when the system asks for less motion.
+- `TourStep.duration` and `TourStep.curve` time the journey to one step.
+
+### Changed
+
+- A change of `gap` from one step to the next is eased along with the journey
+  instead of taken at once.
+
 ## 0.33.0
 
 ### Added

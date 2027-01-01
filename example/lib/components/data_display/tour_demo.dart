@@ -38,6 +38,12 @@ class _TourDemoState extends State<TourDemo> {
   final TourController _corners = TourController();
   final TourController _placements = TourController();
   final TourController _rich = TourController();
+  final TourController _effects = TourController();
+
+  // What the effects are drawn round.
+  final GlobalKey _round = GlobalKey();
+  final GlobalKey _pill = GlobalKey();
+  final GlobalKey _field = GlobalKey();
 
   // The knobs every tour on this page answers to.
   TourType _type = TourType.normal;
@@ -57,6 +63,7 @@ class _TourDemoState extends State<TourDemo> {
     _corners.dispose();
     _placements.dispose();
     _rich.dispose();
+    _effects.dispose();
     super.dispose();
   }
 
@@ -117,6 +124,9 @@ class _TourDemoState extends State<TourDemo> {
             // spotlight has to follow a target that moves with its scroller.
             Group('A tour of the whole page', _playground(t)),
 
+            // Six ways to light a target, and the shapes they are drawn round.
+            Group('Spotlight shapes and effects', _effectTargets(t)),
+
             // Every placement in turn, against a target in the middle.
             Group('Every placement', _placementButtons(t)),
 
@@ -146,6 +156,7 @@ class _TourDemoState extends State<TourDemo> {
               _tour(_basic, _basicSteps),
               _tour(_corners, _cornerSteps),
               _tour(_placements, _placementSteps),
+              _tour(_effects, _effectSteps),
               // The rich tour draws its own indicators and adds to the
               // actions the tour hands it.
               Tour(
@@ -373,6 +384,61 @@ class _TourDemoState extends State<TourDemo> {
     ],
   );
 
+  Widget _effectTargets(Token t) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SizedBox(
+        height: 220,
+        child: Center(
+          child: Wrap(
+            spacing: 56,
+            runSpacing: 24,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Button(
+                key: _round,
+                shape: ButtonShape.circle,
+                variant: ButtonVariant.solid,
+                color: ButtonColor.primary,
+                icon: const Icon(Icons.add),
+                semanticsLabel: 'Add',
+                onPressed: () => message.info('Added'),
+              ),
+              Button(
+                key: _pill,
+                shape: ButtonShape.round,
+                icon: const Icon(Icons.auto_awesome),
+                onPressed: () => message.info('Asked'),
+                child: const Text('Ask the assistant'),
+              ),
+              _dot(t, _field, 'Monthly report'),
+            ],
+          ),
+        ),
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Button(
+            size: SoftSize.small,
+            variant: ButtonVariant.solid,
+            color: ButtonColor.primary,
+            onPressed: _effects.open,
+            child: const Text('All six'),
+          ),
+          for (final (i, step) in _effectSteps.indexed)
+            Button(
+              size: SoftSize.small,
+              onPressed: () => _effects.open(i),
+              child: step.title!,
+            ),
+        ],
+      ),
+    ],
+  );
+
   Widget _dot(Token t, GlobalKey? key, String label) => Container(
     key: key,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -490,6 +556,52 @@ class _TourDemoState extends State<TourDemo> {
         'target is measured every frame.',
       ),
       placement: TourPlacement.top,
+    ),
+  ];
+
+  List<TourStep> get _effectSteps => [
+    TourStep(
+      target: _round,
+      title: const Text('TourPulse'),
+      description: const Text('Waves, for a button that is new.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourPulse(),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourBeam'),
+      description: const Text('Light that runs round the edge.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourBeam(),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourSparkles'),
+      description: const Text('Stars, for a little magic.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourSparkles(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourArrow'),
+      description: const Text('It comes from the side the panel is not on.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourArrow(),
+      // This step is flown to with a little spring.
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutBack,
+    ),
+    TourStep(
+      target: _field,
+      title: const Text('TourMarker'),
+      description: const Text('Drawn once; the tour is idle after that.'),
+      spotlightBuilder: (_, _) => const TourMarker(),
+    ),
+    TourStep(
+      target: _field,
+      title: const Text('TourFocus'),
+      description: const Text('Brackets close in and lock.'),
+      spotlightBuilder: (_, _) => const TourFocus(),
     ),
   ];
 

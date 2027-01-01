@@ -109,6 +109,7 @@ void main() {
   ) async {
     await _pumpDemo(tester);
 
+    await tester.ensureVisible(find.text('Begin the rich tour'));
     await tester.tap(find.text('Begin the rich tour'));
     await tester.pumpAndSettle();
 
@@ -141,5 +142,31 @@ void main() {
         .where((p) => p.runtimeType.toString() == '_MaskPainter');
     expect(masks, isEmpty, reason: 'the mask switch was turned off');
     expect(find.text('Upload a file'), findsOneWidget);
+  });
+
+  testWidgets('every spotlight effect plays', (tester) async {
+    await _pumpDemo(tester);
+    await tester.ensureVisible(find.text('All six'));
+    await tester.tap(find.text('All six'));
+    for (final effect in [
+      TourPulse,
+      TourBeam,
+      TourSparkles,
+      TourArrow,
+      TourMarker,
+      TourFocus,
+    ]) {
+      // Not pumpAndSettle: the endless ones never do.
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(effect), findsOneWidget);
+      if (effect == TourFocus) break;
+      await tester.tap(find.text('Next'));
+    }
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TourFocus), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

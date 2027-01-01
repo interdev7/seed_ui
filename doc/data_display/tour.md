@@ -40,6 +40,8 @@ Flutter's rule, not the tour's, and it costs a real target its taps.
 | `placement` | `TourPlacement` | `bottom` | Where a panel sits relative to its target |
 | `mask` | `TourMask` | shown | Whether the page is dimmed, and in what colour |
 | `gap` | `TourGap` | `offset: 6, radius: 2` | The room the hole leaves round a target |
+| `shape` | `ShapeBorder?` | `null` | The shape of the hole; null is a rectangle with the gap's corners |
+| `spotlightBuilder` | `Widget Function(context, TourSpotlight)?` | `null` | Draws round the hole |
 | `arrow` | `bool` | `true` | Whether a caret points at the target |
 | `closable` | `bool` | `true` | Whether panels carry a close button |
 | `size` | `ControlSize?` | `null` → `middle` | The previous and next buttons' height; null takes `TourDefaults.size`, then `ConfigProvider.componentSize`, then `SoftSize.middle` |
@@ -62,7 +64,7 @@ Flutter's rule, not the tour's, and it costs a real target its taps.
 | `description` | `Widget?` | What the step explains |
 | `cover` | `Widget?` | A picture or video above the heading |
 | `placement` | `TourPlacement?` | Overrides the tour's placement |
-| `type`, `mask`, `gap`, `arrow`, `closable`, `closeIcon`, `dismissible`, `scrollIntoView` | — | Per-step overrides of the tour's own |
+| `type`, `mask`, `gap`, `shape`, `spotlightBuilder`, `duration`, `curve`, `arrow`, `closable`, `closeIcon`, `dismissible`, `scrollIntoView` | — | Per-step overrides of the tour's own |
 | `nextButton`, `prevButton` | `TourButton?` | The buttons' labels, looks and press hooks |
 
 The close button takes an icon of its own — the tour's, or one step's:
@@ -175,6 +177,35 @@ Tour(gap: const TourGap(offset: 12, radius: 16), steps: steps);
 Tour(gap: const TourGap(offsetX: 24, offsetY: 4), steps: steps);
 ```
 
+`shape` gives the hole any `ShapeBorder`. Taps follow the shape, not its bounds,
+and a rectangle, a stadium and a circle flow into one another between steps:
+
+```dart
+TourStep(target: _add, shape: const CircleBorder());
+TourStep(target: _search, shape: const StadiumBorder());
+```
+
+A `CircleBorder` is drawn round the target's *longer* side, so it holds the
+whole of it. For something much wider than it is tall, a `StadiumBorder` is the
+better fit. A shape of its own answers for its corners: `gap.radius` is for the
+default rectangle.
+
+### Effects
+
+`spotlightBuilder` draws round the hole, over the mask and under the panel. Six
+effects are ready for it, and it takes a widget of your own — see
+[Tour effects](tour_effects.md):
+
+```dart
+TourStep(
+  target: _add,
+  shape: const CircleBorder(),
+  spotlightBuilder: (context, spotlight) => const TourPulse(),
+)
+```
+
+### The journey between steps
+
 Between steps the highlight **travels**: one animated rectangle drives both the
 hole in the mask and the panel's anchor, so the spotlight and the card move as
 one thing rather than blinking from place to place. A tour opening on its first step does not slide in — there is nowhere to travel
@@ -233,6 +264,16 @@ Tour(
 );
 
 Tour(steps: steps, duration: Duration.zero); // no travel at all
+```
+
+A step may time the journey *to* it, from either side:
+
+```dart
+TourStep(
+  target: _add,
+  duration: const Duration(milliseconds: 600),
+  curve: Curves.easeOutBack,
+)
 ```
 
 The same pair lives on the token as `travelDuration` and `travelCurve`, for a

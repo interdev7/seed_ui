@@ -34,7 +34,7 @@ open a drawer.
 
 ```yaml
 dependencies:
-  seed_ui: ^0.33.0
+  seed_ui: ^0.34.0
 ```
 
 ## Getting started
@@ -123,7 +123,8 @@ key is how they find it. Without it they assert in debug mode.
 | [Listy](doc/data_display/listy.md)                | Long list with grouped sections, sticky headers and imperative scroll control  |
 | [Steps](doc/data_display/steps.md)                | Progress through a task's stages — statuses, wizard controller, five types     |
 | [Timeline](doc/data_display/timeline.md)          | Vertical event axis — modes, colours, custom dots, pending                     |
-| [Tour](doc/data_display/tour.md)                  | Guided walk through a screen — spotlight mask, anchored panels, steps          |
+| [Tour](doc/data_display/tour.md)                  | Guided walk through a screen — spotlight of any shape, animated effects, steps |
+| [Tour effects](doc/data_display/tour_effects.md)  | Pulse, beam, sparkles, arrow, marker, focus — or your own, round a spotlight   |
 | [Popover](doc/data_display/popover.md)            | Floating card with a title and a body — hover, tap or long-press               |
 | [Switch](doc/data_entry/switch.md)                | On/off toggle                                                                  |
 | [Checkbox](doc/data_entry/checkbox.md)            | Checkbox, single or grouped                                                    |

@@ -1,4 +1,4 @@
-import 'package:flutter/rendering.dart' show RenderProxyBox;
+import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
 
@@ -8,6 +8,15 @@ import '../../theme/design_token.dart';
 import '../../utils/popover.dart';
 import '../../utils/pressable.dart';
 import '../general/button.dart';
+import 'tour_effects.dart';
+
+export 'tour_effects.dart' hide TourSpotlightScope;
+
+/// Builds what is drawn round a step's target; see [Tour.spotlightBuilder].
+typedef TourSpotlightBuilder = Widget Function(
+  BuildContext context,
+  TourSpotlight spotlight,
+);
 
 /// How a tour panel is painted.
 enum TourType {
@@ -104,14 +113,14 @@ class TourGap {
   double get _y => offsetY ?? offset;
 
   /// The hole this gap cuts around [target].
-  RRect holeFor(Rect target) => RRect.fromRectAndRadius(
-    Rect.fromLTRB(
-      target.left - _x,
-      target.top - _y,
-      target.right + _x,
-      target.bottom + _y,
-    ),
-    Radius.circular(radius),
+  RRect holeFor(Rect target) =>
+      RRect.fromRectAndRadius(_around(target), Radius.circular(radius));
+
+  Rect _around(Rect target) => Rect.fromLTRB(
+    target.left - _x,
+    target.top - _y,
+    target.right + _x,
+    target.bottom + _y,
   );
 
   @override
@@ -229,6 +238,10 @@ class TourStep {
     this.type,
     this.mask,
     this.gap,
+    this.shape,
+    this.spotlightBuilder,
+    this.duration,
+    this.curve,
     this.arrow,
     this.closable,
     this.closeIcon,
@@ -262,6 +275,20 @@ class TourStep {
 
   /// Overrides the tour's [Tour.gap] for this step alone.
   final TourGap? gap;
+
+  /// Overrides the tour's [Tour.shape] for this step alone.
+  final ShapeBorder? shape;
+
+  /// Overrides the tour's [Tour.spotlightBuilder] for this step alone. Return
+  /// an empty box to draw nothing where the tour draws something.
+  final TourSpotlightBuilder? spotlightBuilder;
+
+  /// How long the journey to this step takes, from either side. Null takes the
+  /// tour's own.
+  final Duration? duration;
+
+  /// The curve of the journey to this step. Null takes the tour's own.
+  final Curve? curve;
 
   /// Whether a caret points at the target. Null takes the tour's own.
   final bool? arrow;
@@ -512,6 +539,8 @@ class Tour extends StatefulWidget {
     this.placement,
     this.mask = const TourMask(),
     this.gap = const TourGap(),
+    this.shape,
+    this.spotlightBuilder,
     this.arrow,
     this.closable,
     this.closeIcon,
@@ -560,6 +589,22 @@ class Tour extends StatefulWidget {
 
   /// The room the highlight leaves around a target.
   final TourGap gap;
+
+  /// The shape of the hole. Null is a rectangle with [TourGap.radius] corners;
+  /// any other shape answers for its own corners.
+  ///
+  /// A `CircleBorder` is drawn round the target's longer side, so it holds the
+  /// whole of it. Between steps a rectangle, a stadium and a circle flow into
+  /// one another.
+  final ShapeBorder? shape;
+
+  /// Draws round the hole: one of the kit's effects — `TourPulse`, `TourBeam`,
+  /// `TourSparkles`, `TourArrow`, `TourMarker`, `TourFocus` — or a widget of
+  /// your own.
+  ///
+  /// What it returns is laid out at the size of the hole, over the mask and
+  /// under the panel. It may paint outside itself, and takes no taps.
+  final TourSpotlightBuilder? spotlightBuilder;
 
   /// Whether a caret points at the target.
   final bool? arrow;
@@ -678,6 +723,13 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
   Rect? _spotFrom;
   Rect? _spotDrawn;
 
+  /// The same for its shape and the room round the target.
+  (ShapeBorder?, TourGap)? _lookFrom;
+  (ShapeBorder?, TourGap)? _lookDrawn;
+
+  /// Which side of its target the panel went to, as the layout decided it.
+  final ValueNotifier<PopoverSide?> _side = ValueNotifier<PopoverSide?>(null);
+
   /// The size the panel's contents want, measured as they are laid out and
   /// read by the layout that places the panel — which must judge the side by
   /// where the card is heading, not by the size it is easing through.
@@ -723,22 +775,36 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
     _entry?.remove();
     _entry = null;
     _anchor.dispose();
+    _side.dispose();
     super.dispose();
   }
 
   void _onController() {
-    if (_controller.current != _shownStep) _startSpotJourney();
+    if (_controller.current != _shownStep) {
+      _startSpotJourney(_controller.current);
+    }
     _scheduleSync();
   }
 
   /// The step the spotlight is currently drawn for.
   int? _shownStep;
 
-  /// Sets the spotlight off from where it is now towards the new step.
-  void _startSpotJourney() {
-    final duration = widget.duration ?? _resolvedToken.travelDuration;
-    if (duration == Duration.zero) return;
+  TourStep? _stepAt(int i) =>
+      i >= 0 && i < widget.steps.length ? widget.steps[i] : null;
+
+  /// Sets the spotlight off from where it is now towards step [to].
+  void _startSpotJourney(int to) {
+    final duration =
+        _stepAt(to)?.duration ??
+        widget.duration ??
+        _resolvedToken.travelDuration;
+    if (duration == Duration.zero) {
+      // A journey still under way to the last step ends here.
+      _spot.value = 1;
+      return;
+    }
     _spotFrom = _spotDrawn;
+    _lookFrom = _lookDrawn;
     _spot
       ..duration = duration
       ..forward(from: 0);
@@ -750,6 +816,27 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
       return destination;
     }
     return Rect.lerp(from, destination, curve.transform(_spot.value))!;
+  }
+
+  /// The hole round [anchor], part way from the last step's look to this
+  /// one's while travelling. A curve that overshoots moves the spotlight past
+  /// its mark, but never bends the shape past its own.
+  _Hole _holeBetween(
+    (ShapeBorder?, TourGap)? from,
+    (ShapeBorder?, TourGap) to,
+    Rect anchor,
+    Curve curve,
+  ) {
+    final still = from == null || from == to || !_spot.isAnimating;
+    final t = still ? 1.0 : curve.transform(_spot.value).clamp(0.0, 1.0);
+    _lookDrawn = t >= 0.5 ? to : from;
+    final arriving = _Hole.round(anchor, to.$1, to.$2);
+    if (t == 1) return arriving;
+    final leaving = _Hole.round(anchor, from!.$1, from.$2);
+    return _Hole(
+      Rect.lerp(leaving.rect, arriving.rect, t)!,
+      ShapeBorder.lerp(leaving.shape, arriving.shape, t)!,
+    );
   }
 
   /// Runs [_sync] as soon as it is safe to.
@@ -827,8 +914,9 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
       target,
       alignment: 0.5,
       alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
-      duration: widget.duration ?? _resolvedToken.travelDuration,
-      curve: widget.curve ?? _resolvedToken.travelCurve,
+      duration:
+          step.duration ?? widget.duration ?? _resolvedToken.travelDuration,
+      curve: step.curve ?? widget.curve ?? _resolvedToken.travelCurve,
     );
   }
 
@@ -871,7 +959,7 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
 
   void _step(int to) {
     if (to == _current) return;
-    _startSpotJourney();
+    _startSpotJourney(to);
     _controller.goTo(to);
     widget.onChanged?.call(to);
     _scheduleSync();
@@ -912,8 +1000,8 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
     final step = widget.steps[_current];
     // Named on the widget where a caller wants it to read as behaviour, on the
     // token where it belongs to a theme; the widget wins.
-    final travelDuration = widget.duration ?? r.travelDuration;
-    final travelCurve = widget.curve ?? r.travelCurve;
+    final travelDuration = step.duration ?? widget.duration ?? r.travelDuration;
+    final travelCurve = step.curve ?? widget.curve ?? r.travelCurve;
     final placement = step.placement ?? _placement;
     final mask = step.mask ?? widget.mask;
     final gap = step.gap ?? widget.gap;
@@ -965,6 +1053,10 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
     );
   }
 
+  void _onSide(PopoverSide? side) {
+    if (mounted) _side.value = side;
+  }
+
   Widget _overlayFor(
     BuildContext context,
     Token t,
@@ -983,7 +1075,11 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
       // Drawn from the travelling rectangle rather than from the step's own,
       // so it opens and shuts with the movement; a rectangle of no size has no
       // hole to draw.
-      final hole = anchor.isEmpty ? null : gap.holeFor(anchor);
+      final shape = step.shape ?? widget.shape;
+      final hole = anchor.isEmpty
+          ? null
+          : _holeBetween(_lookFrom, (shape, gap), anchor, curve);
+      final effect = step.spotlightBuilder ?? widget.spotlightBuilder;
 
       final panel = _TourPanel(
         t: t,
@@ -1030,6 +1126,42 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
                   : null,
             ),
           ),
+          if (effect != null && hole != null && hasTarget)
+            Positioned.fromRect(
+              // A step's effect is its own: it plays from the beginning when
+              // the step is come back to.
+              key: ValueKey<int>(_current),
+              rect: hole.rect,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: ValueListenableBuilder<PopoverSide?>(
+                    valueListenable: _side,
+                    builder: (context, side, _) {
+                      final spotlight = TourSpotlight(
+                        rect: hole.rect,
+                        shape: hole.shape,
+                        travelling: _spot.isAnimating,
+                        panelSide: switch (placement._popover == null
+                            ? null
+                            : side) {
+                          PopoverSide.top => AxisDirection.up,
+                          PopoverSide.bottom => AxisDirection.down,
+                          PopoverSide.left => AxisDirection.left,
+                          PopoverSide.right => AxisDirection.right,
+                          null => null,
+                        },
+                      );
+                      return TourSpotlightScope(
+                        spotlight: spotlight,
+                        child: Builder(
+                          builder: (context) => effect(context, spotlight),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
           // One panel for the whole tour: it travels to the next step and
           // swaps its contents on the way. Cross-fading two of them showed
           // both at once over the mask, which reads as a flash.
@@ -1037,7 +1169,7 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
             // Laid out where it is going — the travel is done inside the
             // layout, which is the only place that knows the panel has moved
             // before anything is painted.
-            anchor: destination,
+            anchor: _Hole.target(destination, shape),
             // A step with nothing to point at is centred on its anchor: a
             // point in the middle of the screen. Same layout, so even that is
             // a journey rather than a swap.
@@ -1056,6 +1188,7 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
             // where the layout puts it, and that is not one.
             journey: _current,
             naturalSize: _natural,
+            onSide: _onSide,
             child: panel,
           ),
         ],
@@ -1073,7 +1206,7 @@ class _TourMask extends StatelessWidget {
     required this.onTapOutside,
   });
 
-  final RRect? hole;
+  final _Hole? hole;
   final Color? colour;
   final bool blockTarget;
 
@@ -1096,7 +1229,8 @@ class _TourMask extends StatelessWidget {
             curve: t.motionEaseOut,
             builder: (context, progress, _) => CustomPaint(
               painter: _MaskPainter(
-                hole: hole,
+                hole: hole?.rounded,
+                outline: hole?.outline(Directionality.maybeOf(context)),
                 colour: colour!.withValues(alpha: colour!.a * progress),
               ),
               size: Size.infinite,
@@ -1121,62 +1255,135 @@ class _TourMask extends StatelessWidget {
 
     if (hole == null || blockTarget) return barrier;
 
-    return Stack(
-      children: [
-        Positioned.fill(child: IgnorePointer(child: dimming)),
-        // Four strips around the hole: the hole is the gap between them.
-        ..._strips(hole!.outerRect),
-      ],
+    // For the pointer only. A node saying "close" over the whole screen would
+    // stand on the very target the step is showing; the panel's own cross,
+    // which is named, is the reader's way out.
+    return _OutsideHole(
+      hole: hole!,
+      textDirection: Directionality.maybeOf(context),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: onTapOutside,
+        child: IgnorePointer(child: dimming),
+      ),
     );
   }
+}
 
-  Iterable<Widget> _strips(Rect r) sync* {
-    // For the pointer only. Four nodes saying "close" round the target would
-    // be four of one thing to a reader, and one node over the whole screen
-    // would stand on the very target the step is showing. The panel's own
-    // cross, which is named, is the reader's way out.
-    Widget strip() => GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTap: onTapOutside,
-    );
-    yield Positioned(left: 0, top: 0, right: 0, height: r.top, child: strip());
-    yield Positioned(
-      left: 0,
-      top: r.bottom,
-      right: 0,
-      bottom: 0,
-      child: strip(),
-    );
-    yield Positioned(
-      left: 0,
-      top: r.top,
-      width: r.left,
-      height: r.height,
-      child: strip(),
-    );
-    yield Positioned(
-      left: r.right,
-      top: r.top,
-      right: 0,
-      height: r.height,
-      child: strip(),
-    );
+/// The hole in a tour's mask: where it is and what shape.
+@immutable
+class _Hole {
+  const _Hole(this.rect, this.shape);
+
+  /// The hole round [target], with [gap] to spare.
+  factory _Hole.round(Rect target, ShapeBorder? shape, TourGap gap) => _Hole(
+    gap._around(_Hole.target(target, shape)),
+    shape ??
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(gap.radius)),
+        ),
+  );
+
+  /// The part of the screen a hole of [shape] has to hold.
+  ///
+  /// A circle fits itself to the shorter side of what it is given, which would
+  /// cut the ends off a wide button: it is given a square on the longer one.
+  static Rect target(Rect target, ShapeBorder? shape) =>
+      shape is CircleBorder && shape.eccentricity < 1 && !target.isEmpty
+      ? Rect.fromCenter(
+          center: target.center,
+          width: target.longestSide,
+          height: target.longestSide,
+        )
+      : target;
+
+  final Rect rect;
+  final ShapeBorder shape;
+
+  /// The hole as a rounded rectangle, where it is one — cheaper to draw and to
+  /// test a tap against than a path.
+  RRect? get rounded {
+    final s = shape;
+    if (s is! RoundedRectangleBorder) return null;
+    final radius = s.borderRadius;
+    return radius is BorderRadius ? radius.toRRect(rect) : null;
+  }
+
+  /// The hole as a path, where it is not.
+  Path? outline(TextDirection? direction) => rounded == null
+      ? shape.getOuterPath(rect, textDirection: direction)
+      : null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Hole && rect == other.rect && shape == other.shape;
+
+  @override
+  int get hashCode => Object.hash(rect, shape);
+}
+
+/// Lets taps in the hole through to the page, whatever its shape, and keeps
+/// the rest for [child].
+class _OutsideHole extends SingleChildRenderObjectWidget {
+  const _OutsideHole({
+    required this.hole,
+    required this.textDirection,
+    required super.child,
+  });
+
+  final _Hole hole;
+  final TextDirection? textDirection;
+
+  @override
+  _RenderOutsideHole createRenderObject(BuildContext context) =>
+      _RenderOutsideHole(hole, textDirection);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderOutsideHole object) {
+    object
+      ..hole = hole
+      ..textDirection = textDirection;
+  }
+}
+
+class _RenderOutsideHole extends RenderProxyBox {
+  _RenderOutsideHole(this.hole, this.textDirection);
+
+  // Read when a tap comes and not before, so neither marks anything dirty.
+  _Hole hole;
+  TextDirection? textDirection;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (hole.rect.contains(position)) {
+      final inside =
+          hole.rounded?.contains(position) ??
+          hole.outline(textDirection)!.contains(position);
+      if (inside) return false;
+    }
+    return super.hitTest(result, position: position);
   }
 }
 
 /// Paints the dimming, cut out where the target is.
 class _MaskPainter extends CustomPainter {
-  const _MaskPainter({required this.hole, required this.colour});
+  const _MaskPainter({
+    required this.hole,
+    required this.outline,
+    required this.colour,
+  });
 
+  /// The hole, as whichever of the two it is; neither covers the page.
   final RRect? hole;
+  final Path? outline;
   final Color colour;
 
   @override
   void paint(Canvas canvas, Size size) {
     final screen = Offset.zero & size;
     final paint = Paint()..color = colour;
-    if (hole == null) {
+    if (hole == null && outline == null) {
       canvas.drawRect(screen, paint);
       return;
     }
@@ -1187,18 +1394,20 @@ class _MaskPainter extends CustomPainter {
     // Not `Path.combine`, which subtracts one path from another: that needs a
     // renderer able to do path operations, and on the web that is not a given
     // — the mask came out solid, with nothing lit at all.
-    canvas.drawPath(
-      Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(screen)
-        ..addRRect(hole!),
-      paint,
-    );
+    final page = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(screen);
+    if (hole != null) {
+      page.addRRect(hole!);
+    } else {
+      page.addPath(outline!, Offset.zero);
+    }
+    canvas.drawPath(page, paint);
   }
 
   @override
   bool shouldRepaint(_MaskPainter old) =>
-      old.hole != hole || old.colour != colour;
+      old.hole != hole || old.outline != outline || old.colour != colour;
 }
 
 /// Places the panel against the target, with a caret pointing at it.
@@ -1213,6 +1422,7 @@ class _AnchoredPanel extends StatefulWidget {
     required this.curve,
     required this.journey,
     required this.naturalSize,
+    required this.onSide,
     required this.child,
   });
 
@@ -1233,6 +1443,9 @@ class _AnchoredPanel extends StatefulWidget {
 
   /// The size the panel's contents want, filled in as they are laid out.
   final _SizeRef naturalSize;
+
+  /// Told which side of the anchor the panel went to.
+  final ValueChanged<PopoverSide?> onSide;
 
   final Widget child;
 
@@ -1360,6 +1573,7 @@ class _AnchoredPanelState extends State<_AnchoredPanel>
                     // its side would otherwise be shoved back by the viewport
                     // halfway there, which is a jump no easing hides.
                     decisionSize: widget.naturalSize.value,
+                    onSide: widget.onSide,
                   ),
             offsetFor: _travelOffset,
             relayout: _travel,

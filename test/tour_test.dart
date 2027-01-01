@@ -1794,4 +1794,25 @@ void main() {
       );
     });
   });
+
+  testWidgets('the dots of a long tour make room for the buttons', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(
+      tester,
+      _Host(
+        steps: (a, b) => [
+          for (var i = 0; i < 40; i++) TourStep(target: a, title: Text('$i')),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Previous').hitTestable(), findsOneWidget);
+    expect(find.text('Next').hitTestable(), findsOneWidget);
+  });
 }

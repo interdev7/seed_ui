@@ -258,6 +258,14 @@ void main() {
       'TourOrbit': (n) => TourOrbit(cycles: n),
       'TourLightning': (n) => TourLightning(cycles: n),
       'TourRhythm': (n) => TourRhythm(cycles: n),
+      for (final g in TourGesture.values)
+        'TourTap ${g.name}': (n) => TourTap(gesture: g, cycles: n),
+      'TourLiquid': (n) => TourLiquid(cycles: n),
+      'TourPortal': (n) => TourPortal(cycles: n),
+      'TourFireflies': (n) => TourFireflies(cycles: n),
+      'TourSnow': (n) => TourSnow(cycles: n),
+      'TourCat': (n) => TourCat(cycles: n),
+      'TourNewYear': (n) => TourNewYear(cycles: n),
     };
     final once = <String, Widget>{
       'TourMarker': const TourMarker(),
@@ -265,6 +273,9 @@ void main() {
       'TourVine': const TourVine(),
       'TourStage': const TourStage(),
       'TourPlane': const TourPlane(),
+      'TourConfetti': const TourConfetti(),
+      'TourComic': const TourComic(word: 'NEW!'),
+      'TourPixel': const TourPixel(),
     };
 
     for (final MapEntry(key: name, value: make) in all.entries) {

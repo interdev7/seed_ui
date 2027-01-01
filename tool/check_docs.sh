@@ -94,12 +94,16 @@ for source in sorted(glob.glob('lib/src/components/*/*.dart')):
         # are nobody's business but ours.
         if widget not in exported:
             continue
-        end = code.find('  })', match.start())
-        if end < 0:
+        # A short constructor closes on the line it opened on.
+        close = re.compile(r'\}\)\s*[:;]').search(code, match.start())
+        if close is None:
             continue
+        end = close.start()
         checked += 1
         params = re.findall(
-            r'^\s+(?:required )?this\.(\w+)', code[match.start():end], re.M
+            r'(?:^\s+|[{,] ?)(?:required )?this\.(\w+)',
+            code[match.start():end],
+            re.M,
         )
         missing = [
             p for p in params

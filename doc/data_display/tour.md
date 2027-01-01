@@ -51,6 +51,7 @@ Flutter's rule, not the tour's, and it costs a real target its taps.
 | `disabledInteraction` | `bool` | `false` | Blocks taps on the highlighted target |
 | `duration` | `Duration?` | `null` | How long the highlight takes to travel |
 | `curve` | `Curve?` | `null` | The curve it travels on |
+| `autoplay` | `Duration?` | `null` | How long to stay on a step before moving on by itself; null waits for the reader |
 | `indicatorsBuilder` | `Widget Function(context, current, total)?` | `null` | Replaces the step dots |
 | `actionsBuilder` | `Widget Function(context, actions, current, total)?` | `null` | Wraps or replaces the buttons |
 | `token` | `TourToken?` | `null` | Per-instance token overrides |
@@ -64,7 +65,7 @@ Flutter's rule, not the tour's, and it costs a real target its taps.
 | `description` | `Widget?` | What the step explains |
 | `cover` | `Widget?` | A picture or video above the heading |
 | `placement` | `TourPlacement?` | Overrides the tour's placement |
-| `type`, `mask`, `gap`, `shape`, `spotlightBuilder`, `duration`, `curve`, `arrow`, `closable`, `closeIcon`, `dismissible`, `scrollIntoView` | — | Per-step overrides of the tour's own |
+| `type`, `mask`, `gap`, `shape`, `spotlightBuilder`, `duration`, `curve`, `autoplay`, `arrow`, `closable`, `closeIcon`, `dismissible`, `scrollIntoView` | — | Per-step overrides of the tour's own |
 | `nextButton`, `prevButton` | `TourButton?` | The buttons' labels, looks and press hooks |
 
 The close button takes an icon of its own — the tour's, or one step's:
@@ -193,7 +194,7 @@ default rectangle.
 ### Effects
 
 `spotlightBuilder` draws round the hole, over the mask and under the panel.
-Twelve effects are ready for it, and it takes a widget of your own — see
+The kit has effects ready for it, and it takes a widget of your own — see
 [Tour effects](tour_effects.md):
 
 ```dart
@@ -203,6 +204,25 @@ TourStep(
   spotlightBuilder: (context, spotlight) => const TourPulse(),
 )
 ```
+
+### A tour that plays itself
+
+`autoplay` is how long the tour stays on a step before it moves on, counted
+from the moment the spotlight arrives. `TourCountdown` shows what is left:
+
+```dart
+Tour(
+  steps: steps,
+  autoplay: const Duration(seconds: 5),
+  spotlightBuilder: (context, spotlight) => const TourCountdown(),
+)
+```
+
+A step may take longer through its own `autoplay`, or wait for the reader with
+`Duration.zero`. Nobody is hurried off a step they are still reading: the time
+stands still while the pointer is over the panel, while a finger is held on it
+and while the app is out of sight. The last step always waits, and so do a step
+whose next button is disabled and every step while a screen reader is on.
 
 ### The journey between steps
 

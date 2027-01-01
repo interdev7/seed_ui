@@ -124,7 +124,7 @@ class _TourDemoState extends State<TourDemo> {
             // spotlight has to follow a target that moves with its scroller.
             Group('A tour of the whole page', _playground(t)),
 
-            // Twelve ways to light a target, and the shapes they are drawn round.
+            // Ways to light a target, and the shapes they are drawn round.
             Group('Spotlight shapes and effects', _effectTargets(t)),
 
             // Every placement in turn, against a target in the middle.
@@ -426,7 +426,7 @@ class _TourDemoState extends State<TourDemo> {
             variant: ButtonVariant.solid,
             color: ButtonColor.primary,
             onPressed: _effects.open,
-            child: const Text('All twelve'),
+            child: const Text('Play them all'),
           ),
           for (final (i, step) in _effectSteps.indexed)
             Button(
@@ -644,6 +644,98 @@ class _TourDemoState extends State<TourDemo> {
       description: const Text('A paper plane circles in and lands.'),
 
       spotlightBuilder: (_, _) => const TourPlane(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourTap'),
+      description: const Text('A hand that shows what to do.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourTap(),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourTap: hold'),
+      description: const Text('The same hand, holding.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourTap(gesture: TourGesture.hold),
+    ),
+    TourStep(
+      target: _field,
+      title: const Text('TourTap: swipe'),
+      description: const Text('And swiping.'),
+
+      spotlightBuilder: (_, _) => const TourTap(gesture: TourGesture.swipeLeft),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourLiquid'),
+      description: const Text('The edge sways like a drop.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourLiquid(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourPortal'),
+      description: const Text('Drawn in, along a spiral.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourPortal(),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourFireflies'),
+      description: const Text('They gather out of the dark.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourFireflies(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourComic'),
+      description: const Text('Shouted, with a word of your own.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourComic(word: 'NEW!'),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourSnow'),
+      description: const Text('It settles on top.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourSnow(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourNewYear'),
+      description: const Text('Lights, a hat and fireworks.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourNewYear(),
+    ),
+    TourStep(
+      target: _field,
+      title: const Text('TourPixel'),
+      description: const Text('Put together like an old game.'),
+
+      spotlightBuilder: (_, _) => const TourPixel(),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourCat'),
+      description: const Text('It only wants to help.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourCat(),
+    ),
+    TourStep(
+      target: _round,
+      title: const Text('TourCountdown'),
+      description: const Text('This step moves on by itself; hold it to read.'),
+      shape: const CircleBorder(),
+      spotlightBuilder: (_, _) => const TourCountdown(),
+      autoplay: const Duration(seconds: 5),
+    ),
+    TourStep(
+      target: _pill,
+      title: const Text('TourConfetti'),
+      description: const Text('For the last step, when it is all done.'),
+      shape: const StadiumBorder(),
+      spotlightBuilder: (_, _) => const TourConfetti(),
     ),
   ];
 

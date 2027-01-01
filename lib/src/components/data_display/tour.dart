@@ -242,6 +242,7 @@ class TourStep {
     this.spotlightBuilder,
     this.duration,
     this.curve,
+    this.autoplay,
     this.arrow,
     this.closable,
     this.closeIcon,
@@ -289,6 +290,10 @@ class TourStep {
 
   /// The curve of the journey to this step. Null takes the tour's own.
   final Curve? curve;
+
+  /// Overrides the tour's [Tour.autoplay] for this step alone. [Duration.zero]
+  /// waits here for the reader.
+  final Duration? autoplay;
 
   /// Whether a caret points at the target. Null takes the tour's own.
   final bool? arrow;
@@ -549,6 +554,7 @@ class Tour extends StatefulWidget {
     this.disabledInteraction = false,
     this.duration,
     this.curve,
+    this.autoplay,
     this.indicatorsBuilder,
     this.actionsBuilder,
     this.token,
@@ -598,7 +604,7 @@ class Tour extends StatefulWidget {
   /// one another.
   final ShapeBorder? shape;
 
-  /// Draws round the hole: one of the kit's twelve effects, such as `TourPulse`
+  /// Draws round the hole: one of the kit's effects, such as `TourPulse`
   /// or `TourArrow`, or a widget of your own.
   ///
   /// What it returns is laid out at the size of the hole, over the mask and
@@ -643,6 +649,15 @@ class Tour extends StatefulWidget {
   /// The curve they travel on. Null takes [TourToken.travelCurve].
   final Curve? curve;
 
+  /// How long the tour stays on a step before it moves on by itself. Null
+  /// waits for the reader.
+  ///
+  /// The time starts when the spotlight has arrived, and stands still while
+  /// the pointer is over the panel, a finger is held on it, or the app is out
+  /// of sight. The last step always waits, and so does one whose next button
+  /// is disabled, and every step while a screen reader is on. `TourCountdown` shows how much is left.
+  final Duration? autoplay;
+
   /// Replaces the row of step dots.
   final Widget Function(BuildContext context, int current, int total)?
   indicatorsBuilder;
@@ -671,7 +686,7 @@ class Tour extends StatefulWidget {
   State<Tour> createState() => _TourState();
 }
 
-class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
+class _TourState extends State<Tour> with TickerProviderStateMixin {
   /// The defaults set for this component in the subtree, if any.
   TourDefaults? get _defaults =>
       ConfigProvider.defaultsOf<TourDefaults>(context);
@@ -744,10 +759,40 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
     widget.steps.isEmpty ? 0 : widget.steps.length - 1,
   );
 
+  /// How far through its stay the step is, where the tour plays itself.
+  late final AnimationController _stay;
+
+  /// The step [_stay] is counting for; null when it is not counting.
+  int? _stayFor;
+
+  /// What holds the count: the pointer over the panel, fingers on it, the app
+  /// out of sight.
+  bool _hovered = false;
+  int _fingers = 0;
+  bool _hidden = false;
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
-    _spot = AnimationController(vsync: this);
+    _spot = AnimationController(vsync: this)
+      ..addStatusListener((_) => _syncStay());
+    _stay = AnimationController(vsync: this)
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && _stayFor == _current) {
+          _step(_current + 1);
+        }
+      });
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _hidden = true;
+        _syncStay();
+      },
+      onShow: () {
+        _hidden = false;
+        _syncStay();
+      },
+    );
     _controller
       .._length = widget.steps.length
       ..addListener(_onController);
@@ -768,6 +813,8 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _stay.dispose();
     _spot.dispose();
     _controller.removeListener(_onController);
     _fallback.dispose();
@@ -807,6 +854,47 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
     _spot
       ..duration = duration
       ..forward(from: 0);
+  }
+
+  /// How long the tour stays on the current step; null where it waits.
+  Duration? get _stayDuration {
+    if (_current >= widget.steps.length - 1) return null;
+    final step = widget.steps[_current];
+    // A step that will not let the reader on does not go on without them.
+    if (step.nextButton?.disabled ?? false) return null;
+    final stay = step.autoplay ?? widget.autoplay;
+    if (stay == null || stay <= Duration.zero) return null;
+    // Somebody having the step read out to them is not to be hurried.
+    if (MediaQuery.maybeAccessibleNavigationOf(context) ?? false) return null;
+    return stay;
+  }
+
+  /// Starts, holds or drops the count, whichever the moment calls for.
+  void _syncStay() {
+    if (!mounted) return;
+    final stay = _entry == null ? null : _stayDuration;
+    if (stay == null) {
+      _stayFor = null;
+      _stay.value = 0;
+      return;
+    }
+    if (_stayFor != _current || _stay.duration != stay) {
+      _stayFor = _current;
+      _stay
+        ..value = 0
+        ..duration = stay;
+    }
+    if (_hovered || _fingers > 0 || _hidden || _spot.isAnimating) {
+      _stay.stop();
+    } else if (!_stay.isAnimating && !_stay.isCompleted) {
+      _stay.forward();
+    }
+  }
+
+  void _hold({bool? hovered, int fingers = 0}) {
+    _hovered = hovered ?? _hovered;
+    _fingers = (_fingers + fingers).clamp(0, 10);
+    _syncStay();
   }
 
   /// [destination] while standing still; part way there while travelling.
@@ -873,7 +961,11 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
       _entry?.remove();
       _entry = null;
       _overlay = null;
+      // The panel goes without saying that the pointer left it.
+      _hovered = false;
+      _fingers = 0;
     }
+    _syncStay();
   }
 
   /// The step the page was last scrolled for, so a target is revealed once
@@ -1140,6 +1232,7 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
                         rect: hole.rect,
                         shape: hole.shape,
                         travelling: _spot.isAnimating,
+                        autoplay: _stayDuration == null ? null : _stay.view,
                         panelSide: switch (placement._popover == null
                             ? null
                             : side) {
@@ -1188,7 +1281,16 @@ class _TourState extends State<Tour> with SingleTickerProviderStateMixin {
             journey: _current,
             naturalSize: _natural,
             onSide: _onSide,
-            child: panel,
+            child: MouseRegion(
+              onEnter: (_) => _hold(hovered: true),
+              onExit: (_) => _hold(hovered: false),
+              child: Listener(
+                onPointerDown: (_) => _hold(fingers: 1),
+                onPointerUp: (_) => _hold(fingers: -1),
+                onPointerCancel: (_) => _hold(fingers: -1),
+                child: panel,
+              ),
+            ),
           ),
         ],
       );
@@ -1944,7 +2046,9 @@ class _TourPanel extends StatelessWidget {
                                       current,
                                       total,
                                     ) ??
-                                    _indicators()
+                                    // Gives way to the buttons: a long tour's
+                                    // dots take another line.
+                                    Flexible(child: _indicators())
                               else
                                 const SizedBox.shrink(),
                               Padding(
@@ -2007,8 +2111,8 @@ class _TourPanel extends StatelessWidget {
           );
   }
 
-  Widget _indicators() => Row(
-    mainAxisSize: MainAxisSize.min,
+  Widget _indicators() => Wrap(
+    runSpacing: t.sizeXXS,
     children: [
       for (var i = 0; i < total; i++)
         Padding(

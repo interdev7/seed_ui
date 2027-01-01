@@ -183,7 +183,7 @@ here itself or watch when the field has it. Left null the field keeps one.
 
 | Property | Description |
 | --- | --- |
-| `suffixIcon` | Replaces the trailing arrow |
+| `suffixIcon` | Replaces the trailing arrow. The magnifying glass a searching select shows is public too: `SearchIcon(color: …)` |
 | `menuItemSelectedIcon` | Replaces the tick beside a selected option |
 | `optionBuilder` | Custom builder for a dropdown option row: `(option, selected) => Widget` |
 | `itemBuilder` | Custom builder for a selected item in the box (single label or each tag): `(option) => Widget` |

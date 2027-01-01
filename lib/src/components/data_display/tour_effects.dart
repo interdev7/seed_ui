@@ -16,6 +16,7 @@ class TourSpotlight {
     required this.shape,
     this.travelling = false,
     this.panelSide,
+    this.autoplay,
   });
 
   /// The bounds of the hole, in the overlay's coordinates.
@@ -31,6 +32,10 @@ class TourSpotlight {
   /// Which side of the target the panel settled on; null while it is not
   /// known, and for a panel in the middle of the screen.
   final AxisDirection? panelSide;
+
+  /// How far through its stay the step is, from 0 to 1, where the tour moves
+  /// on by itself. Null where it waits for the reader.
+  final Animation<double>? autoplay;
 
   /// The spotlight of the nearest tour, for an effect that is a widget of its
   /// own. Only found below a `spotlightBuilder`.
@@ -69,10 +74,11 @@ class TourSpotlight {
           rect == other.rect &&
           shape == other.shape &&
           travelling == other.travelling &&
-          panelSide == other.panelSide;
+          panelSide == other.panelSide &&
+          autoplay == other.autoplay;
 
   @override
-  int get hashCode => Object.hash(rect, shape, travelling, panelSide);
+  int get hashCode => Object.hash(rect, shape, travelling, panelSide, autoplay);
 }
 
 /// Hands the spotlight to the effects below it.
@@ -519,6 +525,427 @@ class TourPlane extends StatelessWidget {
   );
 }
 
+/// A burst of confetti from behind the target — for the last step, when it is
+/// all done. It falls and is gone; nothing is left moving, or drawn.
+class TourConfetti extends StatelessWidget {
+  /// Creates a [TourConfetti].
+  const TourConfetti({
+    super.key,
+    this.colors,
+    this.count = 70,
+    this.duration = const Duration(milliseconds: 2600),
+  }) : assert(count > 0, 'confetti needs a piece');
+
+  /// The colours of the pieces. Null takes a festive set of the kit's own.
+  final List<Color>? colors;
+
+  /// How many pieces fly.
+  final int count;
+
+  /// How long it takes to fall.
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: 1,
+    color: null,
+    painter: (scene) => _ConfettiPainter(scene, colors, count),
+  );
+}
+
+/// What the hand of a [TourTap] shows.
+enum TourGesture {
+  /// One tap.
+  tap,
+
+  /// Two in quick succession.
+  doubleTap,
+
+  /// A press that is held, with a ring that fills round the finger.
+  hold,
+
+  /// A swipe towards the top.
+  swipeUp,
+
+  /// A swipe towards the bottom.
+  swipeDown,
+
+  /// A swipe to the left.
+  swipeLeft,
+
+  /// A swipe to the right.
+  swipeRight,
+}
+
+/// A hand that shows what to do with the target: tap it, hold it, swipe it.
+class TourTap extends StatelessWidget {
+  /// Creates a [TourTap].
+  const TourTap({
+    super.key,
+    this.color,
+    this.gesture = TourGesture.tap,
+    this.size = 44,
+    this.duration = const Duration(milliseconds: 2200),
+    this.cycles,
+  }) : assert(size > 0, 'a hand needs a size'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The hand's outline and the mark it leaves; the hand itself is white. Null
+  /// takes the accent.
+  final Color? color;
+
+  /// What the hand does.
+  final TourGesture gesture;
+
+  /// How tall the hand is.
+  final double size;
+
+  /// How long the gesture takes, with the hand coming and going.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color,
+    painter: (scene) => _TapPainter(scene, gesture, size),
+  );
+}
+
+/// The edge of the spotlight as a liquid: it sways and catches the light, and
+/// lets go of drops — each on a neck that stretches, breaks and springs back —
+/// which sink into it again and send rings along it.
+class TourLiquid extends StatelessWidget {
+  /// Creates a [TourLiquid].
+  const TourLiquid({
+    super.key,
+    this.color,
+    this.amplitude = 8,
+    this.drops = 4,
+    this.duration = const Duration(milliseconds: 4200),
+    this.cycles,
+  }) : assert(drops >= 0, 'drops cannot be negative'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The effect's colour. Null takes the accent.
+  final Color? color;
+
+  /// How far the edge sways.
+  final double amplitude;
+
+  /// How many drops leave it in one [duration].
+  final int drops;
+
+  /// How long the edge takes to come back to where it was.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color,
+    painter: (scene) => _LiquidPainter(scene, amplitude, drops),
+  );
+}
+
+/// Particles drawn into the target along a spiral, as if it were a way through.
+class TourPortal extends StatelessWidget {
+  /// Creates a [TourPortal].
+  const TourPortal({
+    super.key,
+    this.color,
+    this.count = 80,
+    this.spread = 90,
+    this.duration = const Duration(milliseconds: 2800),
+    this.cycles,
+  }) : assert(count > 0, 'a portal needs a particle'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The effect's colour. Null takes the accent.
+  final Color? color;
+
+  /// How many particles are on their way at once.
+  final int count;
+
+  /// How far out they come from.
+  final double spread;
+
+  /// How long a particle takes to fall in.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color,
+    painter: (scene) => _PortalPainter(scene, count, spread),
+  );
+}
+
+/// Fireflies that gather out of the dark, settle on the edge and glimmer.
+class TourFireflies extends StatelessWidget {
+  /// Creates a [TourFireflies].
+  const TourFireflies({
+    super.key,
+    this.color,
+    this.count = 14,
+    this.size = 2.6,
+    this.duration = const Duration(milliseconds: 5200),
+    this.cycles,
+  }) : assert(count > 0, 'there must be a firefly'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The light. Null takes a warm yellow, whatever the accent.
+  final Color? color;
+
+  /// How many there are.
+  final int count;
+
+  /// The radius of one, without its glow.
+  final double size;
+
+  /// How long they take to gather, and then to glimmer.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color ?? const Color(0xFFFFD45E),
+    painter: (scene) => _FirefliesPainter(scene, count, size),
+  );
+}
+
+/// A comic-book burst behind the target, with a word of your own beside it.
+/// Nothing moves after that.
+class TourComic extends StatelessWidget {
+  /// Creates a [TourComic].
+  const TourComic({
+    super.key,
+    this.color,
+    this.word,
+    this.duration = const Duration(milliseconds: 800),
+  });
+
+  /// The effect's colour. Null takes the accent.
+  final Color? color;
+
+  /// What is shouted — 'NEW!', 'POW!' — on the side the panel is not on. It is a
+  /// picture of a word and is not read out, so say it in the step as well. Null
+  /// leaves the burst alone.
+  final String? word;
+
+  /// How long the burst takes to land.
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: 1,
+    color: color,
+    painter: (scene) => _ComicPainter(
+      scene,
+      word,
+      context.softToken.fontFamily,
+      context.softToken.fontFamilyFallback,
+    ),
+  );
+}
+
+/// Snow that falls past the target and settles on top of it.
+class TourSnow extends StatelessWidget {
+  /// Creates a [TourSnow].
+  const TourSnow({
+    super.key,
+    this.color,
+    this.count = 44,
+    this.depth = 9,
+    this.duration = const Duration(milliseconds: 5000),
+    this.cycles,
+  }) : assert(count > 0, 'snow needs a flake'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The snow. Null is white, whatever the accent.
+  final Color? color;
+
+  /// How many flakes are in the air.
+  final int count;
+
+  /// How deep it settles over the first [duration].
+  final double depth;
+
+  /// How long it takes to settle.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color ?? const Color(0xFFFFFFFF),
+    painter: (scene) => _SnowPainter(scene, count, depth),
+  );
+}
+
+/// An outline that puts itself together out of pixels, like an old game.
+/// Nothing moves after that.
+class TourPixel extends StatelessWidget {
+  /// Creates a [TourPixel].
+  const TourPixel({
+    super.key,
+    this.color,
+    this.size = 6,
+    this.duration = const Duration(milliseconds: 1300),
+  }) : assert(size > 0, 'a pixel needs a size');
+
+  /// The effect's colour. Null takes the accent.
+  final Color? color;
+
+  /// The side of a pixel.
+  final double size;
+
+  /// How long it takes to come together.
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: 1,
+    color: color,
+    painter: (scene) => _PixelPainter(scene, size),
+  );
+}
+
+/// A cat that looks out from behind the target, rests its paws on the edge and
+/// pats it. It comes out on the side the panel is not on.
+class TourCat extends StatelessWidget {
+  /// Creates a [TourCat].
+  const TourCat({
+    super.key,
+    this.color,
+    this.size = 46,
+    this.duration = const Duration(milliseconds: 4600),
+    this.cycles,
+  }) : assert(size > 0, 'a cat needs a size'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The cat's fur. Null is ginger, whatever the accent.
+  final Color? color;
+
+  /// How wide the cat is.
+  final double size;
+
+  /// How long it stays, from ears up to ears down.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: color ?? const Color(0xFFF3A04B),
+    painter: (scene) => _CatPainter(scene, size),
+  );
+}
+
+/// The New Year: a string of coloured lights round the target, a red hat on its
+/// corner and fireworks over it.
+class TourNewYear extends StatelessWidget {
+  /// Creates a [TourNewYear].
+  const TourNewYear({
+    super.key,
+    this.colors,
+    this.hat = true,
+    this.fireworks = 3,
+    this.duration = const Duration(milliseconds: 4800),
+    this.cycles,
+  }) : assert(fireworks >= 0, 'fireworks cannot be negative'),
+       assert(cycles == null || cycles > 0, 'cycles must be positive');
+
+  /// The colours of the lights and the fireworks. Null takes a festive set of
+  /// the kit's own.
+  final List<Color>? colors;
+
+  /// Whether the target wears a hat.
+  final bool hat;
+
+  /// How many fireworks go up in one [duration]. None leaves the sky alone.
+  final int fireworks;
+
+  /// How long the lights take to go through their pattern.
+  final Duration duration;
+
+  /// How many times it plays before coming to rest. Null never does.
+  final int? cycles;
+
+  @override
+  Widget build(BuildContext context) => _Effect(
+    duration: duration,
+    cycles: cycles,
+    color: null,
+    painter: (scene) => _NewYearPainter(scene, colors, hat, fireworks),
+  );
+}
+
+/// A ring round the target that runs out as the step's time does, where the
+/// tour moves on by itself — see `Tour.autoplay`.
+///
+/// It keeps the tour's own time, so it stands still while the tour is held. On
+/// a step that waits for the reader the ring stays whole.
+class TourCountdown extends StatelessWidget {
+  /// Creates a [TourCountdown].
+  const TourCountdown({super.key, this.color, this.strokeWidth = 4})
+    : assert(strokeWidth > 0, 'a ring needs a thickness');
+
+  /// The ring's colour. Null takes the accent.
+  final Color? color;
+
+  /// How thick the ring is.
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final spotlight = TourSpotlight.of(context);
+    if (spotlight.travelling) return const SizedBox.expand();
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _CountdownPainter(
+          _Scene(
+            clock:
+                (reduced ? null : spotlight.autoplay) ??
+                kAlwaysDismissedAnimation,
+            cycles: 1,
+            spotlight: spotlight,
+            screen: MediaQuery.sizeOf(context),
+            textDirection: Directionality.maybeOf(context),
+            color: color ?? context.softToken.primary.base,
+          ),
+          strokeWidth,
+        ),
+      ),
+    );
+  }
+}
+
 /// What a painter is given: where it is, its ink and its clock.
 @immutable
 class _Scene {
@@ -531,7 +958,7 @@ class _Scene {
     required this.color,
   });
 
-  final AnimationController clock;
+  final Animation<double> clock;
   final int? cycles;
   final TourSpotlight spotlight;
   final Size screen;
@@ -728,6 +1155,71 @@ abstract class _EffectPainter extends CustomPainter {
     return (at.position, n.dx * d.dx + n.dy * d.dy < 0 ? -n : n);
   }
 
+  /// A stretch of the outline, over the seam where it has to cross it.
+  Path arc(PathMetric metric, double from, double to) {
+    final total = metric.length;
+    if (from >= 0) return metric.extractPath(from, to);
+    if (to <= 0) return metric.extractPath(from + total, to + total);
+    return metric.extractPath(from + total, total)
+      ..addPath(metric.extractPath(0, to), Offset.zero);
+  }
+
+  /// How far the hole's edge is from [aim], going [away].
+  double edgeFrom(Offset aim, Offset away) {
+    final hole = scene.outline();
+    var inside = 0.0, outside = scene.spotlight.rect.longestSide;
+    for (var i = 0; i < 10; i++) {
+      final mid = (inside + outside) / 2;
+      hole.contains(aim + away * mid) ? inside = mid : outside = mid;
+    }
+    return outside;
+  }
+
+  /// How far along [edge] its lowest point is — or its highest — nearest the
+  /// middle.
+  double pole(PathMetric edge, {bool top = false}) {
+    var best = 0.0, score = double.negativeInfinity;
+    for (var i = 0; i < 90; i++) {
+      final at = edge.length * i / 90;
+      final p = edge.getTangentForOffset(at)!.position;
+      final s = (top ? -p.dy : p.dy) - (p.dx - centre.dx).abs() * 0.1;
+      if (s > score) (best, score) = (at, s);
+    }
+    return best;
+  }
+
+  /// [count] points evenly round the hole, [inflate] pixels out, each with the
+  /// way out there, from the lowest on.
+  List<(Offset, Offset)> ring(double inflate, int count) {
+    final edge = scene.outline(inflate).computeMetrics().firstOrNull;
+    if (edge == null) return const [];
+    final from = pole(edge);
+    return [
+      for (var i = 0; i < count; i++)
+        spot(edge, from + edge.length * i / count),
+    ];
+  }
+
+  /// The length of the hole's edge.
+  late final double around =
+      scene.outline().computeMetrics().firstOrNull?.length ?? 0;
+
+  /// A closed line through [points], rounded off between them.
+  static Path smooth(List<Offset> points) {
+    final n = points.length;
+    final start = (points[n - 1] + points[0]) / 2;
+    final path = Path()..moveTo(start.dx, start.dy);
+    for (var i = 0; i < n; i++) {
+      final p = points[i], mid = (p + points[(i + 1) % n]) / 2;
+      path.quadraticBezierTo(p.dx, p.dy, mid.dx, mid.dy);
+    }
+    return path..close();
+  }
+
+  /// From 0 to 1 as [v] goes from [a] to [b], eased at both ends.
+  static double ramp(double v, double a, double b) =>
+      Curves.easeInOut.transform(((v - a) / (b - a)).clamp(0.0, 1.0));
+
   static Color fade(Color c, double alpha) =>
       c.withValues(alpha: c.a * alpha.clamp(0.0, 1.0));
 
@@ -811,7 +1303,7 @@ class _BeamPainter extends _EffectPainter {
     // From the tail up, so the bright head lies over what trails it.
     for (var i = _pieces - 1; i >= 0; i--) {
       final strength = (1 - i / _pieces) * (1 - rest);
-      final part = _arc(metric, head - piece * (i + 1), head - piece * i);
+      final part = arc(metric, head - piece * (i + 1), head - piece * i);
       // Flat ends: round ones overlap at every join and read as beads.
       canvas
         ..drawPath(
@@ -832,15 +1324,6 @@ class _BeamPainter extends _EffectPainter {
         Paint()..color = _EffectPainter.fade(_EffectPainter._white, 1 - rest),
       );
     }
-  }
-
-  /// A stretch of the outline, over the seam where it has to cross it.
-  Path _arc(PathMetric metric, double from, double to) {
-    final total = metric.length;
-    if (from >= 0) return metric.extractPath(from, to);
-    if (to <= 0) return metric.extractPath(from + total, to + total);
-    return metric.extractPath(from + total, total)
-      ..addPath(metric.extractPath(0, to), Offset.zero);
   }
 }
 
@@ -924,6 +1407,8 @@ class _ArrowPainter extends _EffectPainter {
   /// The share of the drawing the line takes; the head has the rest.
   static const _landing = 0.84;
 
+  double? _reached;
+
   /// Pointing right, its tip at the origin: a swoop, a curl and a landing.
   static final PathMetric _line =
       (Path()
@@ -954,19 +1439,6 @@ class _ArrowPainter extends _EffectPainter {
     }
     return room.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   }
-
-  double? _reached;
-
-  /// How far the hole's edge is from [aim], going [away].
-  double _edge(Offset aim, Offset away) => _reached ??= () {
-    final hole = scene.outline();
-    var inside = 0.0, outside = scene.spotlight.rect.longestSide;
-    for (var i = 0; i < 10; i++) {
-      final mid = (inside + outside) / 2;
-      hole.contains(aim + away * mid) ? inside = mid : outside = mid;
-    }
-    return outside;
-  }();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1005,7 +1477,8 @@ class _ArrowPainter extends _EffectPainter {
     // over the middle of the edge it would point past the target.
     final angle = _line.getTangentForOffset(_line.length)!.vector.direction;
     final away = Offset.fromDirection(turn + (bows ? angle : -angle) + math.pi);
-    final tip = aim + away * (_edge(aim, away) + 8 + 8 * nudge);
+    final tip =
+        aim + away * ((_reached ??= edgeFrom(aim, away)) + 8 + 8 * nudge);
 
     canvas
       ..save()
@@ -1382,18 +1855,8 @@ class _VinePainter extends _EffectPainter {
 
   late final PathMetric? _edge = scene.outline(8).computeMetrics().firstOrNull;
 
-  /// Where it comes out of the ground: the lowest point, nearest the middle.
-  late final double _root = () {
-    final edge = _edge!;
-    var best = 0.0, score = double.negativeInfinity;
-    for (var i = 0; i < 90; i++) {
-      final at = edge.length * i / 90;
-      final p = edge.getTangentForOffset(at)!.position;
-      final s = p.dy - (p.dx - centre.dx).abs() * 0.1;
-      if (s > score) (best, score) = (at, s);
-    }
-    return best;
-  }();
+  /// Where it comes out of the ground.
+  late final double _root = pole(_edge!);
 
   Offset _stem(int way, double along) {
     final (p, out) = spot(_edge!, _root + way * along);
@@ -1650,4 +2113,1543 @@ class _PlanePainter extends _EffectPainter {
     ..lineTo(-0.75, 0)
     ..lineTo(-0.5, 0.1)
     ..close();
+}
+
+class _ConfettiPainter extends _EffectPainter {
+  _ConfettiPainter(super.scene, this.colors, this.count);
+
+  final List<Color>? colors;
+  final int count;
+
+  @override
+  List<Object?> get look => [colors, count];
+
+  static const _festive = [
+    Color(0xFFFF4D6D),
+    Color(0xFFFFC53D),
+    Color(0xFF36CFC9),
+    Color(0xFF597EF7),
+    Color(0xFFB37FEB),
+    Color(0xFF73D13D),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // It ends with nothing; the still picture is of it in full flight.
+    final time = scene.still && scene.time == 0 ? 0.3 : scene.time;
+    if (time >= 1) return;
+    final u = time * 2.6;
+    final flown = 1 - math.exp(-3.4 * u);
+    final palette = (colors?.isEmpty ?? true) ? _festive : colors!;
+    // A path for each colour rather than a call for each piece.
+    final sheets = [for (final _ in palette) Path()];
+    for (var i = 0; i < count; i++) {
+      final a = -math.pi / 2 + (_EffectPainter.noise(i) - 0.5) * 2.5;
+      final v = 80 + 190 * _EffectPainter.noise(i + 100);
+      final p =
+          centre +
+          Offset(
+            math.cos(a) * (v + size.width / 2) * flown +
+                math.sin(u * 5 + i) * 7 * flown,
+            math.sin(a) * (v + size.height / 2) * flown + 62 * u * u,
+          );
+      // Turning over as it falls: a piece seen edge on has no height.
+      final turn = i + u * (3 + 5 * _EffectPainter.noise(i + 200));
+      final w = 4 + 3 * _EffectPainter.noise(i + 300);
+      final along = Offset.fromDirection(turn, w);
+      final over = Offset.fromDirection(
+        turn + math.pi / 2,
+        (i % 3 == 0 ? 1.6 : 3.2) * math.cos(u * 9 + i * 2),
+      );
+      final sheet = sheets[i % sheets.length];
+      if (i % 4 == 1) {
+        sheet.addOval(Rect.fromCenter(center: p, width: w, height: w * 0.9));
+      } else {
+        sheet.addPolygon([
+          p - along - over,
+          p + along - over,
+          p + along + over,
+          p - along + over,
+        ], true);
+      }
+    }
+    canvas
+      ..save()
+      ..clipPath(outside);
+    final alpha = 1 - _EffectPainter.ramp(time, 0.7, 1);
+    for (var i = 0; i < sheets.length; i++) {
+      canvas.drawPath(
+        sheets[i],
+        Paint()..color = _EffectPainter.fade(palette[i], alpha),
+      );
+    }
+    canvas.restore();
+  }
+}
+
+class _TapPainter extends _EffectPainter {
+  _TapPainter(super.scene, this.gesture, this.size);
+
+  final TourGesture gesture;
+  final double size;
+
+  @override
+  List<Object?> get look => [gesture, size];
+
+  /// A hand one unit tall, pointing up, the tip of its finger at the origin.
+  static final Path _hand = () {
+    Path finger(double l, double t, double r, double b) =>
+        Path()
+          ..addRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular((r - l) / 2)));
+    return Path()
+      ..addPath(finger(-0.1, 0, 0.1, 0.8), Offset.zero)
+      ..addPath(finger(0.07, 0.36, 0.26, 0.85), Offset.zero)
+      ..addPath(finger(0.23, 0.4, 0.42, 0.85), Offset.zero)
+      ..addPath(finger(0.39, 0.45, 0.57, 0.85), Offset.zero)
+      ..addPath(
+        finger(-0.1, -0.52, 0.1, 0.05),
+        const Offset(0.02, 0.86),
+        matrix4: Matrix4.rotationZ(-0.75).storage,
+      )
+      ..addRRect(
+        RRect.fromLTRBR(-0.1, 0.56, 0.57, 1, const Radius.circular(0.2)),
+      );
+  }();
+
+  static final Path _knuckles = Path()
+    ..moveTo(0.1, 0.5)
+    ..lineTo(0.1, 0.64)
+    ..moveTo(0.25, 0.52)
+    ..lineTo(0.25, 0.64)
+    ..moveTo(0.405, 0.55)
+    ..lineTo(0.405, 0.64);
+
+  Paint _edging(double width, double alpha) =>
+      stroke(width, 1)
+        ..color = _EffectPainter.fade(_EffectPainter._white, alpha);
+
+  double _press(double t) {
+    double bump(double from, double to) =>
+        _EffectPainter.ramp(t, from, from + 0.07) *
+        (1 - _EffectPainter.ramp(t, to - 0.07, to));
+    return switch (gesture) {
+      TourGesture.tap => bump(0.3, 0.48),
+      TourGesture.doubleTap => bump(0.28, 0.42) + bump(0.46, 0.6),
+      TourGesture.hold => bump(0.26, 0.82),
+      _ => bump(0.26, 0.76),
+    };
+  }
+
+  @override
+  void paint(Canvas canvas, Size hole) {
+    final rest = scene.settling;
+    final t = scene.still ? 0.0 : scene.time % 1;
+    final here = _EffectPainter.ramp(t, 0, 0.22);
+    final gone = _EffectPainter.ramp(t, 0.84, 1);
+    final alpha = math.max(here * (1 - gone), rest);
+    final press = _press(t) * (1 - rest);
+
+    // The hand hangs below the target, as a hand does — unless the panel is
+    // there, when it reaches in from the side with more room.
+    final rect = scene.spotlight.rect;
+    final below =
+        scene.spotlight.panelSide != AxisDirection.down &&
+        rect.bottom + size * 0.6 < scene.screen.height;
+    final mirrored =
+        scene.screen.width - rect.right < size && rect.left >= size;
+    final side = mirrored ? -1.0 : 1.0;
+    final turn = below ? -0.35 : -1.75;
+    final inset = hole.shortestSide * 0.3;
+    final rest0 = below
+        ? Offset(centre.dx, centre.dy + hole.height * 0.12)
+        : Offset(centre.dx + side * (hole.width / 2 - inset), centre.dy);
+
+    final way = switch (gesture) {
+      TourGesture.swipeUp => const Offset(0, -1),
+      TourGesture.swipeDown => const Offset(0, 1),
+      TourGesture.swipeLeft => const Offset(-1, 0),
+      TourGesture.swipeRight => const Offset(1, 0),
+      _ => Offset.zero,
+    };
+    final swiped = _EffectPainter.ramp(t, 0.34, 0.72) * (1 - rest);
+    const travel = 56.0;
+    // A swipe is drawn through the middle of the target.
+    final start = way == Offset.zero ? rest0 : centre - way * (travel / 2);
+    final tip = start + way * (travel * swiped);
+
+    // What the finger leaves on the glass.
+    void ring(double age) {
+      if (age <= 0 || age >= 1) return;
+      final radius = 8 + 24 * Curves.easeOut.transform(age);
+      final alpha = (1 - age) * (1 - rest);
+      // Edged in white, or it is lost on a target of its own colour.
+      canvas
+        ..drawCircle(tip, radius, _edging(6, alpha))
+        ..drawCircle(tip, radius, stroke(3, alpha));
+    }
+
+    switch (gesture) {
+      case TourGesture.tap:
+        ring((t - 0.36) / 0.34);
+      case TourGesture.doubleTap:
+        ring((t - 0.34) / 0.3);
+        ring((t - 0.52) / 0.3);
+      case TourGesture.hold:
+        final held = ((t - 0.33) / 0.42).clamp(0.0, 1.0);
+        if (press > 0) {
+          canvas
+            ..drawCircle(tip, 24, _edging(8, press))
+            ..drawCircle(tip, 24, stroke(4, 0.25 * press))
+            ..drawArc(
+              Rect.fromCircle(center: tip, radius: 24),
+              -math.pi / 2,
+              held * 2 * math.pi,
+              false,
+              stroke(4, press),
+            );
+        }
+      default:
+        if (swiped > 0 && press > 0) {
+          canvas
+            ..drawLine(start, tip, _edging(16, 0.7 * press))
+            ..drawLine(start, tip, stroke(10, 0.45 * press));
+        }
+    }
+
+    if (alpha <= 0) return;
+    final body = Offset.fromDirection(math.pi / 2 + turn);
+    final away = (1 - here) * (1 - rest) * 36 + (1 - press) * 5;
+    final at = tip + Offset(body.dx * side, body.dy) * away;
+    final scale = size * (1 - 0.1 * press);
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..scale(scale * side, scale)
+      ..rotate(turn)
+      // Reaching in from the side, the thumb is on top.
+      ..scale(below ? 1 : -1, 1)
+      // One outline round the lot: inked first, and filled over the joins.
+      ..drawPath(_hand, stroke(4 / size, alpha))
+      ..drawPath(
+        _hand,
+        Paint()..color = _EffectPainter.fade(_EffectPainter._white, alpha),
+      )
+      ..drawPath(_knuckles, stroke(1.5 / size, alpha))
+      ..restore();
+  }
+}
+
+class _LiquidPainter extends _EffectPainter {
+  _LiquidPainter(super.scene, this.amplitude, this.drops);
+
+  final double amplitude;
+  final int drops;
+
+  @override
+  List<Object?> get look => [amplitude, drops];
+
+  late final List<(Offset, Offset)> _edge = ring(
+    0,
+    (around / 3.5).round().clamp(48, 260),
+  );
+
+  /// Where a drop may leave: not under the panel, where nobody would see it.
+  late final List<int> _mouths = () {
+    final panel = switch (scene.spotlight.panelSide) {
+      AxisDirection.up => const Offset(0, -1),
+      AxisDirection.down => const Offset(0, 1),
+      AxisDirection.left => const Offset(-1, 0),
+      AxisDirection.right => const Offset(1, 0),
+      null => Offset.zero,
+    };
+    return [
+      for (var i = 0; i < _edge.length; i++)
+        if (_edge[i].$2.dx * panel.dx + _edge[i].$2.dy * panel.dy < 0.35) i,
+    ];
+  }();
+
+  /// The life of a drop, as shares of it: it has swollen out of the edge, its
+  /// neck breaks, it touches the edge again, and it has sunk in.
+  static const _swollen = 0.2, _snap = 0.33, _touch = 0.74, _sunk = 0.84;
+
+  /// What a drop leaves behind in the edge, [d] pixels along from its mouth:
+  /// a shiver where the neck broke, rings where it sank back in.
+  static double _ripple(double life, double d) {
+    if (life > _snap && life < _touch) {
+      final since = life - _snap;
+      final x = d / 12;
+      return -4.5 *
+          math.exp(-since * 17) *
+          math.sin(since * 70) *
+          math.exp(-x * x);
+    }
+    // Not before the drop is all but under: the edge has to lie still for what
+    // joins the two to lie on it.
+    const from = _sunk - 0.025;
+    if (life >= from) {
+      final since = life - from;
+      final x = d / 46;
+      return 4.5 *
+          math.min(1, since * 30) *
+          math.exp(-since * 12) *
+          (1 - since / (1 - from)) *
+          math.cos(d / 8.5 - since * 85) *
+          math.exp(-x * x);
+    }
+    return 0;
+  }
+
+  static const _sun = Offset(-0.55, -0.835);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = _edge.length;
+    if (n == 0) return;
+    final t = scene.time * 2 * math.pi;
+    final gap = around / n;
+
+    final loose = <(int, double, int)>[];
+    final last = scene.cycles;
+    for (var k = 0; k < drops && !scene.still && _mouths.isNotEmpty; k++) {
+      final age = scene.time - k / drops;
+      // None that would be cut short by the clock stopping.
+      if (age < 0 || last != null && age.floor() + k / drops > last - 1) {
+        continue;
+      }
+      final seed = age.floor() * drops + k;
+      // Each from a stretch of its own, so no two get in each other's way.
+      final place =
+          (k + 0.7 * _EffectPainter.noise(seed * 3 + 1)) / drops +
+          age.floor() * 0.37;
+      loose.add((_mouths[(place % 1 * _mouths.length).floor()], age % 1, seed));
+    }
+
+    final heights = List<double>.filled(n, 0);
+    for (var i = 0; i < n; i++) {
+      final a = i / n * 2 * math.pi;
+      final sway =
+          (math.sin(2 * a + t) +
+              math.sin(3 * a - 2 * t + 1) +
+              0.5 * math.sin(5 * a + t + 2)) /
+          2.5;
+      var off = 7 + amplitude * (0.5 + 0.5 * sway) * arriving;
+      for (final (at, life, _) in loose) {
+        final d = (i - at).abs();
+        final along = math.min(d, n - d) * gap;
+        if (along < 130) off += _ripple(life, along);
+      }
+      heights[i] = math.max(3, off);
+    }
+    Offset at(int i, double inset) {
+      final (p, out) = _edge[i];
+      return p + out * (heights[i] - inset);
+    }
+
+    final body = _EffectPainter.smooth([for (var i = 0; i < n; i++) at(i, 0)]);
+    final shapes = <Path>[];
+    final beads = <(Offset, double)>[];
+    final crumbs = Path();
+    for (final (from, life, seed) in loose) {
+      if (life >= _sunk) continue;
+      final reach = math.max(1, (14 / gap).round());
+      final foot = at(from, 0);
+      final a = at((from - reach + n) % n, 0), b = at((from + reach) % n, 0);
+      var up = Offset(a.dy - b.dy, b.dx - a.dx);
+      final (_, out) = _edge[from];
+      if (up.dx * out.dx + up.dy * out.dy < 0) up = -up;
+      up = up / math.max(1e-6, up.distance);
+      // How round the edge is there, which is what a meniscus leans on.
+      final chord = (b - a).distance / 2;
+      final rise = foot - (a + b) / 2;
+      final sag = up.dx * rise.dx + up.dy * rise.dy;
+      final bend = sag < 0.15
+          ? 600.0
+          : ((chord * chord + sag * sag) / (2 * sag)).clamp(16.0, 600.0);
+      _drop(
+        _Mouth(foot, up, bend),
+        life,
+        5 + 2.2 * _EffectPainter.noise(seed + 40),
+        _EffectPainter.noise(seed + 8) - 0.5,
+        shapes,
+        beads,
+        crumbs,
+      );
+    }
+
+    final bounds = (Offset.zero & size).inflate(amplitude + 20);
+    final deep = Color.lerp(scene.color, const Color(0xFF000000), 0.28)!;
+    final bright = Color.lerp(scene.color, _EffectPainter._white, 0.32)!;
+    final fill = Paint()
+      ..shader = ui.Gradient.linear(
+        bounds.topLeft,
+        bounds.bottomRight,
+        [bright, scene.color, deep],
+        const [0, 0.45, 1],
+      );
+    canvas
+      ..save()
+      ..clipPath(outside)
+      // The shade it casts, without the cost of a blur.
+      ..translate(0, 3);
+    final shade = Paint()..color = const Color(0x24000000);
+    // One path, so that where two overlap the shade is no darker.
+    final cast = Path()..addPath(body, Offset.zero);
+    for (final shape in shapes) {
+      cast.addPath(shape, Offset.zero);
+    }
+    canvas.drawPath(cast, shade);
+    canvas.translate(0, -3);
+    canvas.drawPath(body, fill);
+
+    // Light lies along the side that faces it, thickest where it faces it
+    // squarely, and a little comes through to the far side.
+    canvas
+      ..drawPath(
+        _gleam(at, heights, _sun, 3.6, 1.5),
+        Paint()..color = const Color(0xD9FFFFFF),
+      )
+      ..drawPath(
+        _gleam(at, heights, -_sun, 2.6, 0.9),
+        Paint()..color = _EffectPainter.fade(light, 0.6),
+      );
+    for (final shape in shapes) {
+      canvas.drawPath(shape, fill);
+    }
+    canvas.drawPath(crumbs, fill);
+    for (final (c, radius) in beads) {
+      if (radius < 2.5) continue;
+      canvas
+        ..drawCircle(
+          c + _sun * (radius * 0.45),
+          radius * 0.26,
+          Paint()..color = const Color(0xE6FFFFFF),
+        )
+        ..drawArc(
+          Rect.fromCircle(center: c, radius: radius * 0.7),
+          0.3,
+          1.3,
+          false,
+          stroke(radius * 0.16, 1)..color = _EffectPainter.fade(light, 0.7),
+        );
+    }
+    canvas.restore();
+  }
+
+  /// Adds a drop of [radius] to [shapes], [life] of the way from the edge and
+  /// back into it, its highlight to [beads] and what its neck leaves to
+  /// [crumbs].
+  void _drop(
+    _Mouth mouth,
+    double life,
+    double radius,
+    double lean,
+    List<Path> shapes,
+    List<(Offset, double)> beads,
+    Path crumbs,
+  ) {
+    // How far out its middle is when the neck breaks.
+    final far = radius * 3.3;
+    const loose = 9.0;
+    final ready = mouth.neck(radius * 0.9, radius, loose);
+
+    if (life < _snap) {
+      final double height, fillet;
+      if (life < _swollen) {
+        // It swells out of the edge, which slopes up to it on all sides.
+        final t = _EffectPainter.ramp(life, 0, _swollen);
+        height = radius * (-1 + 1.9 * t);
+        fillet = loose;
+      } else {
+        // And is drawn away. The neck gives slowly and then all at once.
+        final t = (life - _swollen) / (_snap - _swollen);
+        height = radius * 0.9 + (far - radius * 0.9) * t * (0.55 + 0.45 * t);
+        fillet = mouth.fillet(
+          height,
+          radius,
+          ready * math.pow(1 - t, 0.66).toDouble(),
+        );
+      }
+      if (mouth.join(height, radius, fillet) case final path?) {
+        shapes.add(path);
+        beads.add((
+          mouth.out(height),
+          radius * _EffectPainter.ramp(height / radius, -0.2, 0.9),
+        ));
+      }
+      return;
+    }
+
+    if (life < _touch) {
+      final t = (life - _snap) / (_touch - _snap);
+      final since = life - _snap;
+      // Off it goes, slows, and falls back faster and faster.
+      final height =
+          far + (radius - far) * t * t + radius * 3.2 * math.sin(t * math.pi);
+      final c =
+          mouth.out(height) + mouth.along * (math.sin(t * math.pi) * lean * 26);
+      // The tail it tore off with is pulled in, and it rings like a bell.
+      final tail = math.exp(-since * 42);
+      final wobble =
+          0.2 * math.exp(-since * 11) * math.sin(since * 82) * (1 - tail);
+      final turn = Matrix4.translationValues(c.dx, c.dy, 0)
+        ..rotateZ(mouth.up.direction)
+        ..scaleByDouble(radius * (1 + wobble), radius * (1 - wobble), 1, 1);
+      shapes.add(_disc.transform(turn.storage));
+      beads.add((c, radius));
+
+      final fillet = mouth.fillet(far, radius, 0);
+      final (broke, side) = mouth.corner(far, radius, fillet);
+      if (tail > 0.04) {
+        // The same two curves the neck had, each drawn back to its own side.
+        final touch = radius / (radius + fillet);
+        final sin = side * touch / radius;
+        final cos = math.sqrt(math.max(0, 1 - sin * sin));
+        final down = -mouth.up;
+        final tip = c + down * (radius + (far - broke - radius) * tail);
+        final root =
+            c +
+            down *
+                math.min(
+                  radius / math.max(0.3, cos),
+                  radius + (far - broke - radius) * tail,
+                );
+        final left = c + (down * cos - mouth.along * sin) * radius;
+        final right = c + (down * cos + mouth.along * sin) * radius;
+        shapes
+          ..add(
+            Path()
+              // The way round the drop itself goes, or their shade cancels out.
+              ..moveTo(right.dx, right.dy)
+              ..quadraticBezierTo(root.dx, root.dy, tip.dx, tip.dy)
+              ..quadraticBezierTo(root.dx, root.dy, left.dx, left.dy)
+              ..lineTo(c.dx, c.dy)
+              ..close(),
+          )
+          ..add(
+            mouth.spike(
+              broke * tail,
+              side * mouth.bend / (mouth.bend + fillet),
+            ),
+          );
+      }
+      // A neck that breaks leaves a bead of its own, too small to get away.
+      final fall = since / 0.075;
+      if (fall < 1) {
+        crumbs.addOval(
+          Rect.fromCircle(
+            center: mouth.out(broke * (1 - fall * fall)),
+            radius: radius * 0.2,
+          ),
+        );
+      }
+      return;
+    }
+
+    // It touches, the bridge flies open, and it goes under.
+    final t = (life - _touch) / (_sunk - _touch);
+    final height = radius * (1 - 2 * Curves.easeInOut.transform(t));
+    final fillet = 0.4 + 9 * math.pow(t, 0.6);
+    if (mouth.join(height, radius, fillet) case final path?) {
+      shapes.add(path);
+      beads.add((
+        mouth.out(height),
+        radius * _EffectPainter.ramp(height / radius, -0.5, 0.6),
+      ));
+    }
+  }
+
+  static final Path _disc = Path()
+    ..addOval(Rect.fromCircle(center: Offset.zero, radius: 1));
+
+  /// Slivers just inside the edge, wherever it faces [towards].
+  Path _gleam(
+    Offset Function(int i, double inset) at,
+    List<double> heights,
+    Offset towards,
+    double inset,
+    double thick,
+  ) {
+    final n = _edge.length;
+    final path = Path();
+    final outer = <Offset>[], inner = <Offset>[];
+    void close() {
+      if (outer.length > 2) {
+        path.addPolygon([...outer, ...inner.reversed], true);
+      }
+      outer.clear();
+      inner.clear();
+    }
+
+    // Twice round at most, from a point in the dark, so no sliver is cut in
+    // two where the ring begins.
+    var start = 0;
+    final facing = [
+      for (var i = 0; i < n; i++)
+        () {
+          // How the liquid itself faces, not the target beneath it.
+          final run = at((i + 1) % n, 0) - at((i - 1 + n) % n, 0);
+          var out = Offset(-run.dy, run.dx);
+          final (_, way) = _edge[i];
+          if (out.dx * way.dx + out.dy * way.dy < 0) out = -out;
+          final d = out.distance;
+          final dot = d == 0
+              ? 0.0
+              : (out.dx * towards.dx + out.dy * towards.dy) / d;
+          if (dot < 0.5) start = i;
+          return dot;
+        }(),
+    ];
+    for (var k = 0; k <= n; k++) {
+      final i = (start + k) % n;
+      final lit = (facing[i] - 0.62) / 0.38;
+      if (lit <= 0) {
+        close();
+        continue;
+      }
+      final half = thick * math.sqrt(lit);
+      outer.add(at(i, inset - half));
+      inner.add(at(i, inset + half));
+    }
+    close();
+    return path;
+  }
+}
+
+/// The spot on a liquid's edge a drop leaves by.
+///
+/// Where a drop hangs on to the edge the two are joined by a meniscus: on
+/// either side an arc that bends the other way and runs smoothly into both.
+/// The edge is taken for a circle there, so it is an arc between two circles.
+class _Mouth {
+  _Mouth(this.foot, this.up, this.bend) : along = Offset(-up.dy, up.dx);
+
+  /// The edge itself, and the way out of it.
+  final Offset foot;
+  final Offset up;
+
+  /// The same way as the edge runs.
+  final Offset along;
+
+  /// The radius of the edge.
+  final double bend;
+
+  /// A point [height] above the edge, and [side] along.
+  Offset out(double height, [double side = 0]) =>
+      foot + up * height + along * side;
+
+  /// The middle of the arc of radius [fillet] that touches both the edge and a
+  /// drop: how high it is, and how far to the side.
+  (double, double) corner(double height, double radius, double fillet) {
+    final d = bend + height;
+    final p = bend + fillet, q = radius + fillet;
+    final y = (p * p - q * q + d * d) / (2 * d);
+    return (y - bend, math.sqrt(math.max(0, p * p - y * y)));
+  }
+
+  /// Half the width of the neck such an arc leaves.
+  double neck(double height, double radius, double fillet) =>
+      corner(height, radius, fillet).$2 - fillet;
+
+  /// The arc that leaves a neck of half the width [wanted].
+  ///
+  /// Two arcs do: a neck widens with the arc up to a point and narrows again
+  /// past it, as the arc flattens into a fin. Liquid takes the tighter one.
+  double fillet(double height, double radius, double wanted) {
+    var low = 0.05, high = 60.0;
+    for (var i = 0; i < 20; i++) {
+      final a = low + (high - low) / 3, b = high - (high - low) / 3;
+      neck(height, radius, a) < neck(height, radius, b) ? low = a : high = b;
+    }
+    low = 0.05;
+    for (var i = 0; i < 18; i++) {
+      final mid = (low + high) / 2;
+      neck(height, radius, mid) < wanted ? low = mid : high = mid;
+    }
+    return high;
+  }
+
+  /// A drop and what joins it to the edge, as one outline; null when it is
+  /// wholly under.
+  Path? join(double height, double radius, double fillet) {
+    if (height <= -radius * 0.98) return null;
+    final (y, x) = corner(height, radius, fillet);
+    if (x <= 0) return null;
+    // Where the arcs leave the edge, and where they run into the drop.
+    final k = bend / (bend + fillet);
+    final low = (bend + y) * k - bend, wide = x * k;
+    final m = radius / (radius + fillet);
+    final high = height + (y - height) * m, narrow = x * m;
+    final a = out(low, -wide), b = out(high, -narrow);
+    final c = out(high, narrow), d = out(low, wide);
+    // Turned by the way the edge runs, which decides what is clockwise.
+    final arc = Radius.circular(fillet), round = Radius.circular(radius);
+    final under = out(math.min(low, 0) - 2.5);
+    return Path()
+      ..moveTo(a.dx, a.dy)
+      ..arcToPoint(b, radius: arc, clockwise: false)
+      ..arcToPoint(c, radius: round, largeArc: high < height)
+      ..arcToPoint(d, radius: arc, clockwise: false)
+      ..lineTo(under.dx, under.dy)
+      ..close();
+  }
+
+  /// What is left of a neck on the edge's side, [height] tall and [wide] to
+  /// either side.
+  Path spike(double height, double wide) {
+    final dip = math.sqrt(math.max(0, bend * bend - wide * wide)) - bend;
+    final a = out(dip, -wide), b = out(dip, wide), tip = out(height);
+    final root = out(math.min(height, 0.6)), under = out(dip - 2.5);
+    return Path()
+      ..moveTo(a.dx, a.dy)
+      ..quadraticBezierTo(root.dx, root.dy, tip.dx, tip.dy)
+      ..quadraticBezierTo(root.dx, root.dy, b.dx, b.dy)
+      ..lineTo(under.dx, under.dy)
+      ..close();
+  }
+}
+
+class _PortalPainter extends _EffectPainter {
+  _PortalPainter(super.scene, this.count, this.spread);
+
+  final int count;
+  final double spread;
+
+  @override
+  List<Object?> get look => [count, spread];
+
+  static const _round = 180;
+
+  late final Path _hole = scene.outline();
+  late final List<(Offset, Offset)> _edge = ring(3, _round);
+
+  /// Where a particle that set off at [from] is, [life] of the way in.
+  Offset _at(double from, double far, double life) {
+    final turns = (from + 0.55 * life * life) % 1 * _round;
+    final i = turns.floor() % _round;
+    final (p, a) = _edge[i];
+    final (q, b) = _edge[(i + 1) % _round];
+    final t = turns - turns.floor();
+    return Offset.lerp(p, q, t)! +
+        Offset.lerp(a, b, t)! * (far * math.pow(1 - life, 1.4));
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (_edge.isEmpty) return;
+    // Sorted by how bright they are, so each shade is one call.
+    final shades = [for (var i = 0; i < 5; i++) <Offset>[]];
+    for (var i = 0; i < count; i++) {
+      final life = (scene.time + _EffectPainter.noise(i + 9)) % 1;
+      final from = _EffectPainter.noise(i + 70);
+      final far = spread * (0.55 + 0.45 * _EffectPainter.noise(i + 140));
+      final tail = math.max(0.0, life - 0.05);
+      shades[(life * 5).floor().clamp(0, 4)]
+        ..add(_at(from, far, tail))
+        ..add(_at(from, far, life));
+    }
+    for (var i = 0; i < 5; i++) {
+      final paint = stroke(1.4 + 0.35 * i, (i + 1) / 5 * arriving);
+      if (i.isOdd) {
+        paint.color = _EffectPainter.fade(light, (i + 1) / 5 * arriving);
+      }
+      canvas.drawPoints(PointMode.lines, shades[i], paint);
+    }
+    final breath = 0.5 + 0.5 * math.sin(scene.time * 4 * math.pi);
+    canvas
+      ..drawPath(_hole, stroke(9 + 4 * breath, 0.22 * arriving))
+      ..drawPath(_hole, stroke(3, arriving));
+  }
+}
+
+class _FirefliesPainter extends _EffectPainter {
+  _FirefliesPainter(super.scene, this.count, this.radius);
+
+  final int count;
+  final double radius;
+
+  @override
+  List<Object?> get look => [count, radius];
+
+  late final List<(Offset, Offset)> _perches = ring(3, count);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < _perches.length; i++) {
+      final (perch, out) = _perches[i];
+      final late = _EffectPainter.noise(i + 5);
+      final flown = scene.still
+          ? 1.0
+          : _EffectPainter.ramp(scene.time, late * 0.2, 0.45 + late * 0.4);
+      final far = 90 + 110 * _EffectPainter.noise(i + 50);
+      final from =
+          perch +
+          Offset.fromDirection(
+            out.direction + (_EffectPainter.noise(i + 90) - 0.5) * 1.6,
+            far,
+          );
+      // Never straight there: a wander that dies away as it lands.
+      final sway = (1 - flown) * 26;
+      final p =
+          Offset.lerp(from, perch, flown)! +
+          Offset(
+            math.sin(flown * 9 + i * 2) * sway,
+            math.cos(flown * 7 + i) * sway,
+          );
+      // Whole beats to a cycle, each in its own time.
+      final beat =
+          0.5 +
+          0.5 *
+              math.sin(
+                (scene.time * (2 + i % 2) + _EffectPainter.noise(i + 20)) *
+                    2 *
+                    math.pi,
+              );
+      final glow = (0.35 + 0.65 * beat) * arriving;
+      // Three discs rather than a blur, which costs a pass of its own.
+      canvas
+        ..drawCircle(p, radius * 4.2, _light(0.13 * glow))
+        ..drawCircle(p, radius * 2.3, _light(0.32 * glow))
+        ..drawCircle(p, radius, _light(0.4 * arriving + 0.6 * glow))
+        ..drawCircle(
+          p,
+          radius * 0.45,
+          Paint()..color = _EffectPainter.fade(_EffectPainter._white, glow),
+        );
+    }
+  }
+
+  Paint _light(double alpha) =>
+      Paint()..color = _EffectPainter.fade(scene.color, alpha);
+}
+
+class _ComicPainter extends _EffectPainter {
+  _ComicPainter(super.scene, this.word, this.family, this.fallback);
+
+  final String? word;
+  final String? family;
+  final List<String>? fallback;
+
+  @override
+  List<Object?> get look => [word, family, fallback];
+
+  Path _burst(double valley, double peak) {
+    final n = (around / 15).round().clamp(13, 70);
+    final edge = ring(0, n * 2);
+    final path = Path();
+    for (var i = 0; i < edge.length; i++) {
+      // From the middle out where there is a corner to turn, so the spikes
+      // fan instead of crowding.
+      final (p, out) = edge[i];
+      final d = p - centre;
+      final way = out + d / math.max(1, d.distance) * 0.6;
+      final reach = i.isEven
+          ? valley
+          : peak * (0.7 + 0.5 * _EffectPainter.noise(i + 3));
+      final q = p + way / way.distance * reach;
+      i == 0 ? path.moveTo(q.dx, q.dy) : path.lineTo(q.dx, q.dy);
+    }
+    return path..close();
+  }
+
+  late final Path _outer = _burst(9, 32);
+  late final Path _inner = _burst(4, 16);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final time = scene.still ? 1.0 : scene.time.clamp(0.0, 1.0);
+    final pop = Curves.elasticOut.transform(time);
+    canvas
+      ..save()
+      ..clipPath(outside)
+      ..translate(centre.dx, centre.dy)
+      ..scale(pop)
+      ..translate(-centre.dx, -centre.dy)
+      ..drawPath(_outer, stroke(5, 1)..color = _EffectPainter._white)
+      ..drawPath(_outer, Paint()..color = scene.color)
+      ..drawPath(_inner, Paint()..color = light)
+      ..restore();
+    final said = word;
+    if (said != null && said.isNotEmpty && time > 0.15) {
+      _shout(
+        canvas,
+        size,
+        said,
+        Curves.elasticOut.transform((time - 0.15) / 0.85),
+      );
+    }
+  }
+
+  void _shout(Canvas canvas, Size size, String said, double pop) {
+    TextPainter lettering(Paint paint) => TextPainter(
+      text: TextSpan(
+        text: said,
+        style: TextStyle(
+          fontFamily: family,
+          fontFamilyFallback: fallback,
+          fontSize: 30,
+          fontWeight: FontWeight.w900,
+          fontStyle: FontStyle.italic,
+          letterSpacing: 1,
+          foreground: paint,
+        ),
+      ),
+      textDirection: scene.textDirection ?? TextDirection.ltr,
+    )..layout();
+    final edge = lettering(stroke(7, 1)..color = _EffectPainter._white);
+    final ink = lettering(Paint()..color = scene.color);
+    final box = ink.size;
+    final rect = scene.spotlight.rect;
+    final up = switch (scene.spotlight.panelSide) {
+      AxisDirection.up => false,
+      AxisDirection.down => true,
+      _ => rect.top > scene.screen.height - rect.bottom,
+    };
+    // Kept on the screen, however near its side the target is.
+    final half = box.width / 2 + 12;
+    final x = half * 2 > scene.screen.width
+        ? scene.screen.width / 2
+        : rect.center.dx.clamp(half, scene.screen.width - half);
+    final at = Offset(
+      x - rect.left,
+      up ? -38 - box.height / 2 : size.height + 38 + box.height / 2,
+    );
+    final corner = Offset(-box.width / 2, -box.height / 2);
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..rotate(-0.12)
+      ..scale(pop);
+    edge.paint(canvas, corner);
+    ink.paint(canvas, corner);
+    canvas.restore();
+    edge.dispose();
+    ink.dispose();
+  }
+}
+
+class _SnowPainter extends _EffectPainter {
+  _SnowPainter(super.scene, this.count, this.depth);
+
+  final int count;
+  final double depth;
+
+  @override
+  List<Object?> get look => [count, depth];
+
+  /// The stretch of the edge that faces up, which is where snow lies.
+  late final List<(Offset, Offset)> _ledge = [
+    for (final at in ring(0, (around / 4).round().clamp(40, 300)))
+      if (at.$2.dy < -0.25) at,
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final settled = scene.still
+        ? 1.0
+        : Curves.easeOut.transform(math.min(1, scene.time));
+    canvas
+      ..save()
+      ..clipPath(outside);
+
+    final wide = size.width + 200, tall = size.height + 250;
+    final near = [<Offset>[], <Offset>[], <Offset>[]];
+    for (var i = 0; i < count; i++) {
+      final fall = (scene.time * (1 + i % 2) + _EffectPainter.noise(i)) % 1;
+      final drift =
+          math.sin((fall * 2 + _EffectPainter.noise(i + 33)) * 2 * math.pi) * 9;
+      near[i % 3].add(
+        Offset(
+          centre.dx + (_EffectPainter.noise(i + 66) - 0.5) * wide + drift,
+          centre.dy - tall * 0.62 + fall * tall,
+        ),
+      );
+    }
+    for (var i = 0; i < 3; i++) {
+      canvas.drawPoints(
+        PointMode.points,
+        near[i],
+        stroke(2.4 + 1.5 * i, (0.55 + 0.2 * i) * arriving),
+      );
+    }
+
+    if (_ledge.length > 2 && settled > 0) {
+      final cap = Path()..moveTo(_ledge.first.$1.dx, _ledge.first.$1.dy);
+      for (var i = 0; i < _ledge.length; i++) {
+        final (p, out) = _ledge[i];
+        // Deepest where it lies flat, nothing where it would slide off.
+        final flat = ((-out.dy - 0.25) / 0.75).clamp(0.0, 1.0);
+        final ends = math.sin(i / (_ledge.length - 1) * math.pi);
+        final heap =
+            math.min(flat, math.min(1, ends * 4)) *
+            (0.8 + 0.2 * math.sin(i * 0.55) + 0.12 * math.sin(i * 1.3));
+        cap.lineTo(p.dx, p.dy - depth * settled * heap);
+      }
+      for (final (p, _) in _ledge.reversed) {
+        cap.lineTo(p.dx, p.dy + 1);
+      }
+      cap.close();
+      canvas
+        ..drawPath(cap, Paint()..color = scene.color)
+        ..drawPath(cap, stroke(2, 1));
+    }
+    canvas.restore();
+  }
+}
+
+class _PixelPainter extends _EffectPainter {
+  _PixelPainter(super.scene, this.side);
+
+  final double side;
+
+  @override
+  List<Object?> get look => [side];
+
+  /// The squares of the grid the outline is made of: where, whether of the
+  /// lighter shade, and a number of its own.
+  late final List<(Offset, bool, double)> _cells = () {
+    final hole = scene.outline(side * 0.4);
+    final line = scene.outline(side * 1.6);
+    final crumbs = scene.outline(side * 3);
+    final cells = <(Offset, bool, double)>[];
+    final area = (Offset.zero & scene.spotlight.rect.size).inflate(side * 4);
+    final across = (area.width / 2 / side).ceil();
+    final down = (area.height / 2 / side).ceil();
+    for (var y = -down; y <= down; y++) {
+      for (var x = -across; x <= across; x++) {
+        final p = centre + Offset(x * side, y * side);
+        if (!crumbs.contains(p) || hole.contains(p)) continue;
+        final n = _EffectPainter.noise(x * 7.3 + y * 131.7);
+        if (line.contains(p)) {
+          cells.add((p, n > 0.72, n));
+        } else if (n > 0.68) {
+          cells.add((p, true, n));
+        }
+      }
+    }
+    return cells;
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final time = scene.still ? 1.0 : scene.time.clamp(0.0, 1.0);
+    final dark = <Offset>[], pale = <Offset>[];
+    for (final (p, lighter, n) in _cells) {
+      final own = _EffectPainter.noise(n * 97);
+      // In steps, and from square to square: nothing glides in an old game.
+      final come =
+          (((time - own * 0.55) / 0.45).clamp(0.0, 1.0) * 7).floor() / 7;
+      if (come <= 0) continue;
+      final d = p - centre;
+      final away = d / math.max(1, d.distance) * ((1 - come) * (50 + 70 * n));
+      (lighter ? pale : dark).add(
+        p +
+            Offset(
+              (away.dx / side).roundToDouble() * side,
+              (away.dy / side).roundToDouble() * side,
+            ),
+      );
+    }
+    Paint square(Color c) => Paint()
+      ..color = c
+      ..strokeWidth = side - 0.75
+      ..strokeCap = StrokeCap.square;
+    canvas
+      ..drawPoints(PointMode.points, dark, square(scene.color))
+      ..drawPoints(PointMode.points, pale, square(light));
+  }
+}
+
+class _CatPainter extends _EffectPainter {
+  _CatPainter(super.scene, this.width);
+
+  final double width;
+
+  @override
+  List<Object?> get look => [width];
+
+  /// Which way is up for the cat: away from the panel, and from the top where
+  /// there is a choice.
+  late final AxisDirection _side = switch (scene.spotlight.panelSide) {
+    AxisDirection.up => AxisDirection.down,
+    AxisDirection.left => AxisDirection.right,
+    AxisDirection.right => AxisDirection.left,
+    _ => AxisDirection.up,
+  };
+
+  late final Offset _up = switch (_side) {
+    AxisDirection.up => const Offset(0, -1),
+    AxisDirection.down => const Offset(0, 1),
+    AxisDirection.left => const Offset(-1, 0),
+    AxisDirection.right => const Offset(1, 0),
+  };
+
+  /// How high the edge is [x] to the side of the middle, above its centre.
+  double _height(double x) =>
+      edgeFrom(centre + Offset(-_up.dy, _up.dx) * x, _up);
+
+  late final double _top = _height(0);
+
+  /// The paws sit closer together on a small target, and as low as its edge
+  /// is there.
+  late final double _apart = math.min(
+    15 * width / 46,
+    scene.spotlight.rect.shortestSide * 0.3,
+  );
+  late final double _left = _top - _height(-_apart);
+  late final double _right = _top - _height(_apart);
+
+  static final Path _ears = Path()
+    ..moveTo(-22, -14)
+    ..quadraticBezierTo(-24, -32, -19, -40)
+    ..quadraticBezierTo(-10, -36, -5, -27)
+    ..close()
+    ..moveTo(22, -14)
+    ..quadraticBezierTo(24, -32, 19, -40)
+    ..quadraticBezierTo(10, -36, 5, -27)
+    ..close();
+
+  static final Path _inEars = Path()
+    ..moveTo(-18.5, -25)
+    ..quadraticBezierTo(-19.5, -32, -17.5, -35)
+    ..quadraticBezierTo(-13, -33, -10.5, -28)
+    ..close()
+    ..moveTo(18.5, -25)
+    ..quadraticBezierTo(19.5, -32, 17.5, -35)
+    ..quadraticBezierTo(13, -33, 10.5, -28)
+    ..close();
+
+  static final Path _stripes = Path()
+    ..moveTo(0, -30)
+    ..lineTo(0, -24)
+    ..moveTo(-5, -29)
+    ..lineTo(-4, -25)
+    ..moveTo(5, -29)
+    ..lineTo(4, -25);
+
+  static final Path _whiskers = Path()
+    ..moveTo(-13, -8)
+    ..lineTo(-26, -11)
+    ..moveTo(-13, -5.5)
+    ..lineTo(-26, -5)
+    ..moveTo(13, -8)
+    ..lineTo(26, -11)
+    ..moveTo(13, -5.5)
+    ..lineTo(26, -5);
+
+  static const _dark = Color(0xFF2B2B33);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rest = scene.settling;
+    final t = scene.still ? 0.0 : scene.time % 1;
+    final up = math.max(
+      Curves.easeOutBack.transform((t / 0.14).clamp(0.0, 1.0)) *
+          (1 - _EffectPainter.ramp(t, 0.9, 1)),
+      rest,
+    );
+    if (up <= 0) return;
+    final s = width / 46;
+    final awake = 1 - rest;
+    final gaze =
+        (_EffectPainter.ramp(t, 0.2, 0.26) -
+            2 * _EffectPainter.ramp(t, 0.34, 0.4) +
+            _EffectPainter.ramp(t, 0.48, 0.54)) *
+        awake;
+    final blink =
+        math.max(
+          math.sin(((t - 0.3) / 0.05).clamp(0.0, 1.0) * math.pi),
+          math.sin(((t - 0.85) / 0.05).clamp(0.0, 1.0) * math.pi),
+        ) *
+        awake;
+    // Two pats, with the paw well clear of the edge in between.
+    final lift =
+        (math.sin(((t - 0.56) / 0.12).clamp(0.0, 1.0) * math.pi) +
+            math.sin(((t - 0.68) / 0.12).clamp(0.0, 1.0) * math.pi)) *
+        awake;
+
+    final fur = Paint()..color = scene.color;
+    final shade = Color.lerp(scene.color, _dark, 0.35)!;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.6
+      ..color = shade;
+    final pale = Paint()
+      ..color = Color.lerp(scene.color, _EffectPainter._white, 0.75)!;
+    final black = Paint()..color = _dark;
+    final pink = Paint()..color = const Color(0xFFFF8FA3);
+
+    final foot = centre + _up * _top;
+    canvas
+      ..save()
+      // The head is behind the target, the paws in front.
+      ..clipPath(outside)
+      ..translate(foot.dx, foot.dy)
+      ..rotate(_up.direction + math.pi / 2)
+      ..scale(s)
+      ..translate(gaze * 1.2, 44 * (1 - up))
+      ..drawPath(_ears, fur)
+      ..drawPath(_ears, stroke(3, 1))
+      ..drawPath(_inEars, pink)
+      ..drawOval(const Rect.fromLTRB(-23, -31, 23, 8), fur)
+      ..drawPath(_stripes, line)
+      ..drawOval(const Rect.fromLTRB(-10, -11, 10, 4), pale);
+    for (final x in const [-10.0, 10.0]) {
+      final eye = Rect.fromCenter(
+        center: Offset(x, -16),
+        width: 10,
+        height: math.max(1.2, 11 * (1 - blink)),
+      );
+      canvas.drawOval(
+        eye,
+        blink > 0.8 ? black : (Paint()..color = _EffectPainter._white),
+      );
+      if (blink <= 0.8) {
+        canvas
+          ..drawOval(
+            Rect.fromCenter(
+              center: Offset(x + gaze * 2, -15.5),
+              width: 5.5,
+              height: 8.5 * (1 - blink),
+            ),
+            black,
+          )
+          ..drawCircle(
+            Offset(x + gaze * 2 + 1, -17.5),
+            1.2,
+            Paint()..color = _EffectPainter._white,
+          );
+      }
+    }
+    canvas
+      ..drawOval(const Rect.fromLTRB(-2.6, -10.5, 2.6, -7), pink)
+      ..drawPath(_whiskers, line..strokeWidth = 1)
+      ..restore()
+      ..save()
+      ..translate(foot.dx, foot.dy)
+      ..rotate(_up.direction + math.pi / 2);
+    // They come up a moment after the ears do.
+    final grip = math.max(
+      _EffectPainter.ramp(t, 0.08, 0.16) *
+          (1 - _EffectPainter.ramp(t, 0.86, 0.92)),
+      rest,
+    );
+    if (grip > 0) {
+      for (final (x, drop, raised) in [
+        (-_apart, _left, 0.0),
+        (_apart, _right, lift),
+      ]) {
+        canvas
+          ..save()
+          ..translate(x, drop - raised * 11 * s)
+          ..scale(s * grip);
+        final paw = RRect.fromLTRBR(-7, -7, 7, 8, const Radius.circular(7));
+        canvas
+          ..drawRRect(paw, fur)
+          ..drawRRect(paw, line..strokeWidth = 1.4)
+          ..drawLine(const Offset(-2.4, 3.5), const Offset(-2.4, 7), line)
+          ..drawLine(const Offset(2.4, 3.5), const Offset(2.4, 7), line)
+          ..restore();
+      }
+    }
+    canvas.restore();
+  }
+}
+
+class _CountdownPainter extends _EffectPainter {
+  _CountdownPainter(super.scene, this.width);
+
+  final double width;
+
+  @override
+  List<Object?> get look => [width];
+
+  late final Path _ring = scene.outline(width / 2 + 2);
+  late final PathMetric? _metric = _ring.computeMetrics().firstOrNull;
+  late final double _start = pole(_metric!, top: true);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final metric = _metric;
+    final left = 1 - scene.time.clamp(0.0, 1.0);
+    if (metric == null || left == 1) {
+      canvas.drawPath(_ring, stroke(width, 1));
+      return;
+    }
+    canvas.drawPath(
+      _ring,
+      stroke(width, 1)
+        ..color = _EffectPainter.fade(_EffectPainter._white, 0.35),
+    );
+    if (left == 0) return;
+    // It runs out clockwise, from the top, towards its own end there.
+    final total = metric.length;
+    final from = _start + total * (1 - left), to = _start + total;
+    final Path rest;
+    if (from >= total) {
+      rest = metric.extractPath(from - total, to - total);
+    } else {
+      rest = metric.extractPath(from, total)
+        ..addPath(metric.extractPath(0, to - total), Offset.zero);
+    }
+    canvas.drawPath(rest, stroke(width, 1));
+    final head = metric.getTangentForOffset(from % total)?.position;
+    if (head != null) {
+      canvas
+        ..drawCircle(head, width * 1.3, Paint()..color = scene.color)
+        ..drawCircle(head, width * 0.6, Paint()..color = _EffectPainter._white);
+    }
+  }
+}
+
+class _NewYearPainter extends _EffectPainter {
+  _NewYearPainter(super.scene, this.colors, this.hat, this.fireworks);
+
+  final List<Color>? colors;
+  final bool hat;
+  final int fireworks;
+
+  @override
+  List<Object?> get look => [colors, hat, fireworks];
+
+  static const _festive = [
+    Color(0xFFFF4D4F),
+    Color(0xFFFFC53D),
+    Color(0xFF52C41A),
+    Color(0xFF40A9FF),
+  ];
+
+  late final List<Color> _palette = (colors?.isEmpty ?? true)
+      ? _festive
+      : colors!;
+
+  /// Where the bulbs hang, as many as keeps the colours in turn all the way
+  /// round.
+  late final List<(Offset, Offset)> _bulbs = () {
+    final c = _palette.length;
+    final n = (around / 19 / c).round().clamp(1, 60) * c;
+    return ring(3, n < 6 ? n * 2 : n);
+  }();
+
+  late final Path _wire = () {
+    final path = Path();
+    for (var i = 0; i < _bulbs.length; i++) {
+      final (p, a) = _bulbs[i];
+      final (q, b) = _bulbs[(i + 1) % _bulbs.length];
+      if (i == 0) path.moveTo(p.dx, p.dy);
+      final slack = (p + q) / 2 + (a + b) * 3.5;
+      path.quadraticBezierTo(slack.dx, slack.dy, q.dx, q.dy);
+    }
+    return path;
+  }();
+
+  /// A bulb hanging from the origin towards the right.
+  static final Path _glass = Path()
+    ..moveTo(3, -2.2)
+    ..cubicTo(6, -5, 12, -3.4, 13, 0)
+    ..cubicTo(12, 3.4, 6, 5, 3, 2.2)
+    ..close();
+
+  static final Path _cone = Path()
+    ..moveTo(-16, -3)
+    ..cubicTo(-14, -22, -6, -34, 6, -36)
+    ..cubicTo(17, -37, 25, -28, 27, -16)
+    ..cubicTo(21, -22, 15, -22, 14, -17)
+    ..cubicTo(14, -12, 16, -8, 16, -3)
+    ..close();
+
+  static final Path _folds = Path()
+    ..moveTo(13, -17)
+    ..quadraticBezierTo(8, -24, 1, -25)
+    ..moveTo(9, -8)
+    ..quadraticBezierTo(4, -14, -3, -14);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (_bulbs.isEmpty) return;
+    final rest = scene.settling;
+    if (rest < 1) {
+      canvas
+        ..save()
+        ..clipPath(outside);
+      for (var k = 0; k < fireworks; k++) {
+        // The first goes up at once, and none that would be cut short.
+        final age = scene.time - k / fireworks;
+        if (age < 0) continue;
+        _firework(canvas, size, age.floor() * fireworks + k, age % 1, 1 - rest);
+      }
+      canvas.restore();
+    }
+    _lights(canvas, rest);
+    if (hat) _hat(canvas, size);
+  }
+
+  void _lights(Canvas canvas, double rest) {
+    final a = arriving;
+    canvas.drawPath(
+      _wire,
+      stroke(1.8, 1)..color = _EffectPainter.fade(const Color(0xFF0B5D34), a),
+    );
+    final c = _palette.length;
+    for (var i = 0; i < _bulbs.length; i++) {
+      final (p, out) = _bulbs[i];
+      // One colour after another, the way such strings do: a swell rather
+      // than a blink, twice round in a cycle.
+      final beat =
+          0.5 + 0.5 * math.cos((scene.time * 2 - i % c / c) * 2 * math.pi);
+      final lit = beat + (1 - beat) * rest;
+      final colour = _palette[i % c];
+      final middle = p + out * 8;
+      canvas
+        ..drawCircle(
+          middle,
+          12,
+          Paint()..color = _EffectPainter.fade(colour, 0.2 * lit * a),
+        )
+        ..drawCircle(
+          middle,
+          8,
+          Paint()..color = _EffectPainter.fade(colour, 0.3 * lit * a),
+        )
+        ..save()
+        ..translate(p.dx, p.dy)
+        ..rotate(out.direction)
+        ..drawPath(
+          _glass,
+          Paint()
+            ..color = _EffectPainter.fade(
+              Color.lerp(
+                Color.lerp(colour, const Color(0xFF000000), 0.45),
+                Color.lerp(colour, _EffectPainter._white, 0.25),
+                lit,
+              )!,
+              a,
+            ),
+        )
+        ..drawRect(
+          const Rect.fromLTRB(-0.5, -2.2, 3.6, 2.2),
+          Paint()..color = _EffectPainter.fade(const Color(0xFF0B5D34), a),
+        )
+        ..drawCircle(
+          const Offset(8, -1.4),
+          1.3,
+          Paint()
+            ..color = _EffectPainter.fade(
+              _EffectPainter._white,
+              (0.35 + 0.6 * lit) * a,
+            ),
+        )
+        ..restore();
+    }
+  }
+
+  void _hat(Canvas canvas, Size size) {
+    final time = scene.still ? 1.0 : scene.time;
+    // On the left shoulder of the target, lower where the panel is above.
+    final deep = size.shortestSide / 2;
+    final away = Offset.fromDirection(
+      scene.spotlight.panelSide == AxisDirection.up ? -2.9 : -2.2,
+    );
+    final aim = Offset(deep, deep);
+    final at = aim + away * (edgeFrom(aim, away) + 3);
+    final landed = Curves.bounceOut.transform(
+      ((time - 0.03) / 0.17).clamp(0.0, 1.0),
+    );
+    final scale = (size.shortestSide / 56).clamp(0.75, 1.25);
+    final sway = scene.still
+        ? 0.0
+        : 0.05 * math.sin(time * 4 * math.pi) * (1 - scene.settling);
+    final red = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(-14, -30),
+        const Offset(18, -4),
+        const [Color(0xFFFF5A5F), Color(0xFFC4161C)],
+      );
+    final snow = Paint()..color = _EffectPainter._white;
+    final shade = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.4
+      ..color = const Color(0x59800000);
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy - 70 * (1 - landed))
+      ..rotate(away.direction + math.pi / 2 + sway)
+      ..scale(scale * math.min(1.0, time * 20))
+      ..drawPath(_cone, red)
+      ..drawPath(_folds, shade)
+      ..drawCircle(const Offset(27, -14), 5.5, snow)
+      ..drawRRect(
+        RRect.fromLTRBR(-20, -6, 20, 5, const Radius.circular(5.5)),
+        snow,
+      )
+      ..drawLine(
+        const Offset(-15, 2.5),
+        const Offset(15, 2.5),
+        shade..color = const Color(0x33506A85),
+      )
+      ..restore();
+  }
+
+  void _firework(Canvas canvas, Size size, int seed, double life, double a) {
+    final rect = scene.spotlight.rect;
+    final down = scene.spotlight.panelSide == AxisDirection.up;
+    final side = seed.isEven ? -1 : 1;
+    // Over the target — under it where the panel is above — and on the screen.
+    final x =
+        (rect.center.dx + side * (30 + 80 * _EffectPainter.noise(seed + 3)))
+            .clamp(34.0, math.max<double>(34, scene.screen.width - 34));
+    final rise = 62 + 46 * _EffectPainter.noise(seed + 17);
+    final y = (down ? rect.bottom + rise : rect.top - rise).clamp(
+      30.0,
+      math.max<double>(30, scene.screen.height - 30),
+    );
+    final burst = Offset(x, y) - rect.topLeft;
+    final colour = _palette[seed % _palette.length];
+
+    const fuse = 0.22;
+    if (life < fuse) {
+      final up = Curves.easeOut.transform(life / fuse);
+      final from = Offset(centre.dx, down ? size.height : 0);
+      canvas.drawLine(
+        Offset.lerp(from, burst, math.max(0, up - 0.22))!,
+        Offset.lerp(from, burst, up)!,
+        stroke(2, 1)..color = _EffectPainter.fade(const Color(0xFFFFE7BA), a),
+      );
+      return;
+    }
+    final age = (life - fuse) / 0.5;
+    if (age >= 1) return;
+    final open = 1 - math.pow(1 - age, 3).toDouble();
+    final near = 1 - math.pow(1 - math.max(0, age - 0.13), 3).toDouble();
+    const rays = 16;
+    final outer = <Offset>[], inner = <Offset>[];
+    for (var i = 0; i < rays; i++) {
+      final way = Offset.fromDirection(
+        (i + _EffectPainter.noise(seed)) / rays * 2 * math.pi,
+      );
+      final reach = 34 + 8 * _EffectPainter.noise(seed * 7 + i);
+      final fall = Offset(0, 16 * age * age);
+      outer
+        ..add(burst + way * (reach * near) + fall)
+        ..add(burst + way * (reach * open) + fall);
+      inner.add(burst + way * (reach * 0.55 * open) + fall);
+    }
+    final glow = (1 - age * age) * a;
+    canvas
+      ..drawPoints(
+        PointMode.lines,
+        outer,
+        stroke(2.4, 1)..color = _EffectPainter.fade(colour, glow),
+      )
+      ..drawPoints(
+        PointMode.points,
+        inner,
+        stroke(2.6, 1)
+          ..color = _EffectPainter.fade(
+            Color.lerp(colour, _EffectPainter._white, 0.7)!,
+            glow,
+          ),
+      );
+  }
 }

@@ -148,8 +148,8 @@ void main() {
 
   testWidgets('every spotlight effect plays', (tester) async {
     await _pumpDemo(tester);
-    await tester.ensureVisible(find.text('All twelve'));
-    await tester.tap(find.text('All twelve'));
+    await tester.ensureVisible(find.text('Play them all'));
+    await tester.tap(find.text('Play them all'));
     for (final effect in [
       TourPulse,
       TourBeam,
@@ -163,18 +163,31 @@ void main() {
       TourVine,
       TourStage,
       TourPlane,
+      TourTap,
+      TourTap,
+      TourTap,
+      TourLiquid,
+      TourPortal,
+      TourFireflies,
+      TourComic,
+      TourSnow,
+      TourNewYear,
+      TourPixel,
+      TourCat,
+      TourCountdown,
+      TourConfetti,
     ]) {
       // Not pumpAndSettle: the endless ones never do.
       for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byType(effect), findsOneWidget);
-      if (effect == TourPlane) break;
+      if (effect == TourConfetti) break;
       await tester.tap(find.text('Next'));
     }
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
-    expect(find.byType(TourPlane), findsNothing);
+    expect(find.byType(TourConfetti), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

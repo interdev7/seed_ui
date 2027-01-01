@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.35.0
+
+### Added
+
+- Eleven more effects for a tour's spotlight, none of which brings a dependency:
+  `TourTap` (a hand that taps, holds or swipes — see `TourGesture`),
+  `TourConfetti`, `TourCountdown`, `TourLiquid`, `TourPortal`,
+  `TourFireflies`, `TourComic`, `TourSnow`, `TourNewYear`, `TourPixel` and
+  `TourCat`.
+- `Tour.autoplay` and `TourStep.autoplay`: the tour moves on by itself. The
+  time stands still while the pointer is over the panel, a finger is held on it
+  or the app is out of sight. The last step waits for the reader, and so do a
+  step whose next button is disabled and every step while a screen reader is
+  on.
+- `TourSpotlight.autoplay` tells an effect of your own how far through its stay
+  the step is.
+
+### Fixed
+
+- The step dots of a long tour ran into its buttons and overflowed the panel.
+  They take another line now.
+
 ## 0.34.0
 
 ### Added

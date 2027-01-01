@@ -99,6 +99,8 @@ class TourSpotlightScope extends InheritedWidget {
 
 /// Waves that leave the edge of the spotlight and fade on the way out — for a
 /// button that is new.
+///
+/// ![TourPulse](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/pulse.webp)
 class TourPulse extends StatelessWidget {
   /// Creates a [TourPulse].
   const TourPulse({
@@ -136,6 +138,8 @@ class TourPulse extends StatelessWidget {
 }
 
 /// A streak of light that runs round the edge of the spotlight.
+///
+/// ![TourBeam](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/beam.webp)
 class TourBeam extends StatelessWidget {
   /// Creates a [TourBeam].
   const TourBeam({
@@ -176,6 +180,8 @@ class TourBeam extends StatelessWidget {
 /// little magical.
 ///
 /// Each comes up somewhere else every time, and of another size.
+///
+/// ![TourSparkles](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/sparkles.webp)
 class TourSparkles extends StatelessWidget {
   /// Creates a [TourSparkles].
   const TourSparkles({
@@ -216,6 +222,8 @@ class TourSparkles extends StatelessWidget {
 /// A hand-drawn arrow that loops its way to the target, then nudges it.
 ///
 /// It comes from the side the panel is not on.
+///
+/// ![TourArrow](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/arrow.webp)
 class TourArrow extends StatelessWidget {
   /// Creates a [TourArrow].
   const TourArrow({
@@ -255,6 +263,8 @@ class TourArrow extends StatelessWidget {
 
 /// A loop round the target, drawn once as if with a marker. Nothing moves
 /// after that.
+///
+/// ![TourMarker](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/marker.webp)
 class TourMarker extends StatelessWidget {
   /// Creates a [TourMarker].
   const TourMarker({
@@ -284,6 +294,8 @@ class TourMarker extends StatelessWidget {
 
 /// A camera's focus brackets, which close on the target and lock with a flash.
 /// Nothing moves after that.
+///
+/// ![TourFocus](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/focus.webp)
 class TourFocus extends StatelessWidget {
   /// Creates a [TourFocus].
   const TourFocus({
@@ -317,6 +329,8 @@ class TourFocus extends StatelessWidget {
 
 /// Little planets on tilted orbits. They pass behind the target and come round
 /// in front of it.
+///
+/// ![TourOrbit](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/orbit.webp)
 class TourOrbit extends StatelessWidget {
   /// Creates an [TourOrbit].
   const TourOrbit({
@@ -358,6 +372,8 @@ class TourOrbit extends StatelessWidget {
 /// Each strike swells and dies away rather than blinking, and with the defaults
 /// there are fewer than three a second — the limit accessibility guidelines set
 /// for flashes.
+///
+/// ![TourLightning](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/lightning.webp)
 class TourLightning extends StatelessWidget {
   /// Creates a [TourLightning].
   const TourLightning({
@@ -396,6 +412,8 @@ class TourLightning extends StatelessWidget {
 
 /// An equaliser wrapped round the spotlight, its bars dancing to a beat — for
 /// anything that plays, records or listens.
+///
+/// ![TourRhythm](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/rhythm.webp)
 class TourRhythm extends StatelessWidget {
   /// Creates a [TourRhythm].
   const TourRhythm({
@@ -434,6 +452,8 @@ class TourRhythm extends StatelessWidget {
 
 /// A vine that grows round the spotlight from both sides, puts out leaves and
 /// comes into flower. Nothing moves after that.
+///
+/// ![TourVine](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/vine.webp)
 class TourVine extends StatelessWidget {
   /// Creates a [TourVine].
   const TourVine({
@@ -467,6 +487,8 @@ class TourVine extends StatelessWidget {
 
 /// Two stage lights that sweep the screen, find the target and lock on it.
 /// Nothing moves after that.
+///
+/// ![TourStage](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/stage.webp)
 class TourStage extends StatelessWidget {
   /// Creates a [TourStage].
   const TourStage({
@@ -496,6 +518,8 @@ class TourStage extends StatelessWidget {
 
 /// A paper plane that circles in, leaving a dashed trail, and comes to rest
 /// beside the target. Nothing moves after that.
+///
+/// ![TourPlane](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/plane.webp)
 class TourPlane extends StatelessWidget {
   /// Creates a [TourPlane].
   const TourPlane({
@@ -529,6 +553,8 @@ class TourPlane extends StatelessWidget {
 
 /// A burst of confetti from behind the target — for the last step, when it is
 /// all done. It falls and is gone; nothing is left moving, or drawn.
+///
+/// ![TourConfetti](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/confetti.webp)
 class TourConfetti extends StatelessWidget {
   /// Creates a [TourConfetti].
   const TourConfetti({
@@ -581,6 +607,8 @@ enum TourGesture {
 }
 
 /// A hand that shows what to do with the target: tap it, hold it, swipe it.
+///
+/// ![TourTap](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/tap.webp)
 class TourTap extends StatelessWidget {
   /// Creates a [TourTap].
   const TourTap({
@@ -625,6 +653,8 @@ class TourTap extends StatelessWidget {
 /// in an arc, sink into the liquid again and send rings along it, or miss it
 /// and fall past; underneath they drip. A big one is thrown lower, trembles
 /// slower and makes more of a splash.
+///
+/// ![TourLiquid](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/liquid.webp)
 class TourLiquid extends StatelessWidget {
   /// Creates a [TourLiquid].
   const TourLiquid({
@@ -663,6 +693,8 @@ class TourLiquid extends StatelessWidget {
 }
 
 /// Particles drawn into the target along a spiral, as if it were a way through.
+///
+/// ![TourPortal](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/portal.webp)
 class TourPortal extends StatelessWidget {
   /// Creates a [TourPortal].
   const TourPortal({
@@ -700,6 +732,8 @@ class TourPortal extends StatelessWidget {
 }
 
 /// Fireflies that gather out of the dark, settle on the edge and glimmer.
+///
+/// ![TourFireflies](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/fireflies.webp)
 class TourFireflies extends StatelessWidget {
   /// Creates a [TourFireflies].
   const TourFireflies({
@@ -738,6 +772,8 @@ class TourFireflies extends StatelessWidget {
 
 /// A comic-book burst behind the target, with a word of your own beside it.
 /// Nothing moves after that.
+///
+/// ![TourComic](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/comic.webp)
 class TourComic extends StatelessWidget {
   /// Creates a [TourComic].
   const TourComic({
@@ -773,6 +809,8 @@ class TourComic extends StatelessWidget {
 }
 
 /// Snow that falls past the target and settles on top of it.
+///
+/// ![TourSnow](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/snow.webp)
 class TourSnow extends StatelessWidget {
   /// Creates a [TourSnow].
   const TourSnow({
@@ -811,6 +849,8 @@ class TourSnow extends StatelessWidget {
 
 /// An outline that puts itself together out of pixels, like an old game.
 /// Nothing moves after that.
+///
+/// ![TourPixel](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/pixel.webp)
 class TourPixel extends StatelessWidget {
   /// Creates a [TourPixel].
   const TourPixel({
@@ -840,6 +880,8 @@ class TourPixel extends StatelessWidget {
 
 /// A cat that looks out from behind the target, rests its paws on the edge and
 /// pats it. It comes out on the side the panel is not on.
+///
+/// ![TourCat](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/cat.webp)
 class TourCat extends StatelessWidget {
   /// Creates a [TourCat].
   const TourCat({
@@ -874,6 +916,8 @@ class TourCat extends StatelessWidget {
 
 /// The New Year: a string of coloured lights round the target, a red hat on its
 /// corner and fireworks over it.
+///
+/// ![TourNewYear](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/new_year.webp)
 class TourNewYear extends StatelessWidget {
   /// Creates a [TourNewYear].
   const TourNewYear({
@@ -916,6 +960,8 @@ class TourNewYear extends StatelessWidget {
 ///
 /// It keeps the tour's own time, so it stands still while the tour is held. On
 /// a step that waits for the reader the ring stays whole.
+///
+/// ![TourCountdown](https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/countdown.webp)
 class TourCountdown extends StatelessWidget {
   /// Creates a [TourCountdown].
   const TourCountdown({super.key, this.color, this.strokeWidth = 4})

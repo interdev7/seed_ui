@@ -29,7 +29,7 @@ TourStep(
 | `TourTap` | A hand shows the gesture: tap, double tap, hold, swipe | until `cycles` |
 | `TourCountdown` | A ring runs out as the step's time does | with [`autoplay`](tour.md#a-tour-that-plays-itself) |
 | `TourConfetti` | Confetti bursts from behind it and falls | once, and is gone |
-| `TourLiquid` | The edge is a liquid: drops stretch a neck, break off and sink back | until `cycles` |
+| `TourLiquid` | The edge is a liquid: drops of all sizes break off, fly in an arc and sink back | until `cycles` |
 | `TourPortal` | Particles are drawn into it along a spiral | until `cycles` |
 | `TourFireflies` | Fireflies gather, settle on the edge and glimmer | until `cycles` |
 | `TourComic` | A comic-book burst, with a word if you like | once |

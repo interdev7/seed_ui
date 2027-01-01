@@ -617,8 +617,12 @@ class TourTap extends StatelessWidget {
 }
 
 /// The edge of the spotlight as a liquid: it sways and catches the light, and
-/// lets go of drops — each on a neck that stretches, breaks and springs back —
-/// which sink into it again and send rings along it.
+/// lets go of drops, each on a neck that stretches, breaks and springs back.
+///
+/// The drops are of all sizes and obey gravity: those thrown from the top fall
+/// in an arc, sink into the liquid again and send rings along it, or miss it
+/// and fall past; underneath they drip. A big one is thrown lower, trembles
+/// slower and makes more of a splash.
 class TourLiquid extends StatelessWidget {
   /// Creates a [TourLiquid].
   const TourLiquid({
@@ -640,7 +644,8 @@ class TourLiquid extends StatelessWidget {
   /// How many drops leave it in one [duration].
   final int drops;
 
-  /// How long the edge takes to come back to where it was.
+  /// How long the edge takes to come back to where it was. Drops fall no slower
+  /// for a longer one.
   final Duration duration;
 
   /// How many times it plays before coming to rest. Null never does.
@@ -651,7 +656,7 @@ class TourLiquid extends StatelessWidget {
     duration: duration,
     cycles: cycles,
     color: color,
-    painter: (scene) => _LiquidPainter(scene, amplitude, drops),
+    painter: (scene) => _LiquidPainter(scene, amplitude, drops, duration),
   );
 }
 
@@ -2340,21 +2345,27 @@ class _TapPainter extends _EffectPainter {
 }
 
 class _LiquidPainter extends _EffectPainter {
-  _LiquidPainter(super.scene, this.amplitude, this.drops);
+  _LiquidPainter(super.scene, this.amplitude, this.drops, this.duration);
 
   final double amplitude;
   final int drops;
+  final Duration duration;
 
   @override
-  List<Object?> get look => [amplitude, drops];
+  List<Object?> get look => [amplitude, drops, duration];
+
+  /// How far out the points of [_edge] lie. Not on the hole itself: round a
+  /// sharp corner of that there would be none, and the liquid has no corners.
+  static const _out = 10.0;
 
   late final List<(Offset, Offset)> _edge = ring(
-    0,
+    _out,
     (around / 3.5).round().clamp(48, 260),
   );
 
-  /// Where a drop may leave: not under the panel, where nobody would see it,
-  /// and not where a side runs into a corner. The edge bends one way on one
+  /// Where a drop may leave, which is where the edge looks up or down: it is
+  /// thrown from the top and drips from underneath. Not under the panel, where nobody would see it,
+  /// nor where a side runs into a corner. The edge bends one way on one
   /// side of such a point and another way on the other, and a meniscus would
   /// stand off it.
   late final List<int> _mouths = () {
@@ -2380,125 +2391,256 @@ class _LiquidPainter extends _EffectPainter {
       for (final i in open)
         if ((turn(i - reach + n, i) - turn(i, i + reach)).abs() < 0.12) i,
     ];
+    final apt = [
+      for (final i in even)
+        if (_edge[i].$2.dy < -0.5 || _edge[i].$2.dy > 0.7) i,
+    ];
+    if (apt.isNotEmpty) return apt;
     return even.isEmpty ? open : even;
   }();
 
-  /// The flights under way, by the number of the drop: each is worked out
-  /// once, not at every frame.
-  final Map<int, _Flight> _flights = {};
+  /// Where a drop may come down.
+  late final List<int> _tops = [
+    for (final i in _mouths)
+      if (_edge[i].$2.dy < -0.6) i,
+  ];
 
-  _Flight _flightOf(int seed, int from, double born, double radius) {
-    if (_flights[seed] case final flight?) return flight;
-    if (_flights.length > drops) _flights.clear();
-    final launch = _mouthThen(from, born + _snap);
+  /// How far the edge reaches to the left and to the right.
+  late final (double, double) _breadth = (
+    _edge.map((e) => e.$1.dx).reduce(math.min),
+    _edge.map((e) => e.$1.dx).reduce(math.max),
+  );
+
+  /// What everything in the air falls with, in pixels per second squared. The
+  /// same for all, whatever their size.
+  static const _gravity = 420.0;
+
+  static Offset _thrown(Offset from, Offset speed, double seconds) =>
+      from + speed * seconds + Offset(0, _gravity * seconds * seconds / 2);
+
+  /// Seconds in a cycle, as the drops count them. A drop needs about four for
+  /// all it does, so a shorter cycle hurries it; a longer one does not make it
+  /// fall any slower.
+  late final double _seconds = math.max(
+    4.2,
+    duration.inMicroseconds / Duration.microsecondsPerSecond,
+  );
+
+  /// The drops under way, by number: each is worked out once, not at every
+  /// frame.
+  final Map<int, _Drop> _known = {};
+
+  _Drop _dropOf(int seed, int from, double born) {
+    if (_known[seed] case final drop?) return drop;
+    if (_known.length > drops * 2) _known.clear();
+    double chance(int what) => _EffectPainter.noise(seed * 7 + what * 31 + 5);
+
+    // Many small ones to a big one, as in any splash.
+    final size = math.pow(chance(1), 1.6).toDouble();
+    final radius = 2.6 + 6.4 * size;
     final far = radius * _far;
+    final drips = _edge[from].$2.dy > 0;
+    // The same push throws a small one higher. What drips only falls.
+    final speed = drips
+        ? math.sqrt(2 * _gravity * (far - radius * _ready))
+        : math.sqrt(
+            2 * _gravity * (48 + (18 - 48) * size) * (0.75 + 0.5 * chance(2)),
+          );
+    // They do not leave by the clock, and a big one takes longer to gather.
+    final wait = 0.35 * chance(3);
+    final swollen = 0.5 + 0.06 * radius;
+    // Drawn out at an even pull, it has this speed when the neck breaks.
+    final snap = swollen + 2 * (far - radius * _ready) / speed;
+    final start = born + wait / _seconds;
+    _Mouth mouth(int at, double seconds) {
+      final time = start + seconds / _seconds;
+      return _mouthAt(at, (i) => _swayAt(i, time));
+    }
+
+    final launch = mouth(from, snap);
+    final away = launch.out(far);
+    var thrown = launch.up * speed + Offset((chance(4) - 0.5) * 24, 0);
+
+    // Where that takes it: back to the liquid, or past it.
+    var touch = double.infinity, sunk = double.infinity;
+    int? to;
+    if (!drips && _tops.isNotEmpty) {
+      final reach = away.dx + thrown.dx * (-2 * thrown.dy / _gravity);
+      final (left, right) = _breadth;
+      final clear = amplitude + radius;
+      if (reach > left - clear && reach < right + clear) {
+        final spot = _tops.reduce(
+          (a, b) =>
+              (_edge[a].$1.dx - reach).abs() <= (_edge[b].$1.dx - reach).abs()
+              ? a
+              : b,
+        );
+        // The edge moves while the drop is up, so this closes in on it.
+        var air = -2 * thrown.dy / _gravity;
+        var down = mouth(spot, snap + air);
+        for (var i = 0; i < 3; i++) {
+          final drop = down.out(radius).dy - away.dy;
+          air =
+              (-thrown.dy +
+                  math.sqrt(
+                    math.max(0, thrown.dy * thrown.dy + 2 * _gravity * drop),
+                  )) /
+              _gravity;
+          down = mouth(spot, snap + air);
+        }
+        final way = down.out(radius) - away;
+        thrown = Offset(way.dx / air, way.dy / air - _gravity * air / 2);
+        final met = thrown + Offset(0, _gravity * air);
+        final into = -(met.dx * down.up.dx + met.dy * down.up.dy);
+        to = spot;
+        touch = snap + air;
+        // It goes under at the speed it came with, and is slowed to a stop.
+        sunk = touch + (math.pi * radius / math.max(1, into)).clamp(0.11, 0.3);
+      }
+    }
+
     final fillet = launch.fillet(far, radius, 0);
     final (broke, side) = launch.corner(far, radius, fillet);
-    return _flights[seed] = (
+    return _known[seed] = _Drop(
+      radius: radius,
+      wait: wait,
+      swollen: swollen,
+      snap: snap,
+      touch: touch,
+      sunk: sunk,
+      from: from,
+      to: to,
       launch: launch,
-      landing: _mouthThen(from, born + _touch),
+      away: away,
+      thrown: thrown,
       fillet: fillet,
       broke: broke,
       side: side,
     );
   }
 
-  /// The life of a drop, as shares of it: it has swollen out of the edge, its
-  /// neck breaks, it touches the edge again, and it has sunk in.
-  static const _swollen = 0.2, _snap = 0.33, _touch = 0.74, _sunk = 0.84;
+  /// How far along the edge point [i] is from [other], in pixels.
+  double _apart(int i, int other) {
+    final n = _edge.length, d = (i - other).abs();
+    return math.min(d, n - d) * around / n;
+  }
 
-  /// What a drop leaves behind in the edge, [d] pixels along from its mouth:
-  /// a shiver where the neck broke, rings where it sank back in.
-  static double _ripple(double life, double d) {
-    if (life > _snap && life < _touch) {
-      final since = life - _snap;
-      final x = d / 12;
-      return -4.5 *
-          math.exp(-since * 17) *
-          math.sin(since * 70) *
-          math.exp(-x * x);
+  /// What [drop] does to the edge at point [i], [age] seconds into its life: a
+  /// shiver where the neck broke, rings where it sank in. A big one does more.
+  double _ripple(_Drop drop, double age, int i) {
+    var wave = 0.0;
+    final since = age - drop.snap;
+    if (since > 0 && since < 0.8) {
+      final x = _apart(i, drop.from) / (drop.radius * 2);
+      if (x < 3) {
+        wave -=
+            0.5 *
+            drop.radius *
+            math.exp(-since * 7) *
+            math.sin(since * 17) *
+            math.exp(-x * x);
+      }
     }
     // Not before the drop is all but under: the edge has to lie still for what
     // joins the two to lie on it.
-    const from = _sunk - 0.025;
-    if (life >= from) {
-      final since = life - from;
-      final x = d / 46;
-      return 4.5 *
-          math.min(1, since * 30) *
-          math.exp(-since * 12) *
-          (1 - since / (1 - from)) *
-          math.cos(d / 8.5 - since * 85) *
-          math.exp(-x * x);
+    final under = age - (drop.touch + (drop.sunk - drop.touch) * 0.75);
+    if (drop.to case final to? when under > 0 && under < 1) {
+      final d = _apart(i, to);
+      if (d < 130) {
+        final x = d / 46;
+        wave +=
+            0.75 *
+            drop.radius *
+            math.min(1, under * 8) *
+            math.exp(-under * 3) *
+            (1 - under) *
+            math.cos(d / 8.5 - under * 20) *
+            math.exp(-x * x);
+      }
     }
-    return 0;
+    return wave;
   }
 
   static const _sun = Offset(-0.55, -0.835);
 
-  /// The drops there are at [time]: which point of the edge each belongs to,
-  /// how much of its life is behind it, and a number of its own.
-  List<(int, double, int)> _dropsAt(double time) {
+  /// The drops there are at [time], and how many seconds each has lived.
+  List<(_Drop, double)> _dropsAt(double time) {
     final last = scene.cycles;
+    final there = <(_Drop, double)>[];
+    if (scene.still || _mouths.isEmpty) return there;
+    for (var k = 0; k < drops; k++) {
+      final age = time - k / drops;
+      // None that would be cut short by the clock stopping.
+      if (age < 0 || (last != null && age.floor() + k / drops > last - 1)) {
+        continue;
+      }
+      final seed = age.floor() * drops + k;
+      // Each from a stretch of its own, so no two get in each other's way.
+      final place =
+          (k + 0.7 * _EffectPainter.noise(seed * 3 + 1)) / drops +
+          age.floor() * 0.37;
+      final drop = _dropOf(
+        seed,
+        _mouths[(place % 1 * _mouths.length).floor()],
+        age.floor() + k / drops,
+      );
+      final lived = age % 1 * _seconds - drop.wait;
+      if (lived >= 0) there.add((drop, lived));
+    }
+    return there;
+  }
+
+  /// Where drops hold the edge still about them, and how firmly: each where it
+  /// hangs on, and where it is about to come down.
+  static List<(_Drop, int, double)> _holds(List<(_Drop, double)> loose) {
+    const ramp = _EffectPainter.ramp;
     return [
-      if (!scene.still && _mouths.isNotEmpty)
-        for (var k = 0; k < drops; k++)
-          if (time - k / drops case final age
-              // None that would be cut short by the clock stopping.
-              when age >= 0 &&
-                  (last == null || age.floor() + k / drops <= last - 1))
-            () {
-              final seed = age.floor() * drops + k;
-              // Each from a stretch of its own, so no two get in each other's
-              // way.
-              final place =
-                  (k + 0.7 * _EffectPainter.noise(seed * 3 + 1)) / drops +
-                  age.floor() * 0.37;
-              return (
-                _mouths[(place % 1 * _mouths.length).floor()],
-                age % 1,
-                seed,
-              );
-            }(),
+      for (final (drop, age) in loose) ...[
+        if (age < drop.snap + 0.2)
+          (
+            drop,
+            drop.from,
+            ramp(age, 0, 0.2) * (1 - ramp(age, drop.snap, drop.snap + 0.2)),
+          ),
+        if (drop.to case final to?
+            when age > drop.touch - 0.3 && age < drop.sunk + 0.15)
+          (
+            drop,
+            to,
+            ramp(age, drop.touch - 0.3, drop.touch) *
+                (1 - ramp(age, drop.sunk - 0.05, drop.sunk + 0.15)),
+          ),
+      ],
     ];
   }
 
-  /// How firmly a drop holds the edge still about its mouth: while it hangs
-  /// on, and as it comes back.
-  static double _hold(double life) => math.max(
-    _EffectPainter.ramp(life, 0, 0.06) *
-        (1 - _EffectPainter.ramp(life, _snap, _snap + 0.05)),
-    _EffectPainter.ramp(life, _touch - 0.08, _touch) *
-        (1 - _EffectPainter.ramp(life, _sunk - 0.02, _sunk + 0.04)),
-  );
-
-  /// How far the edge stands out at point [i].
-  double _heightAt(int i, double time, List<(int, double, int)> loose) {
-    final n = _edge.length;
-    final t = time * 2 * math.pi, a = i / n * 2 * math.pi;
+  /// How far the edge stands out at point [i] with no drop about.
+  double _swayAt(int i, double time) {
+    final t = time * 2 * math.pi, a = i / _edge.length * 2 * math.pi;
     final sway =
         (math.sin(2 * a + t) +
             math.sin(3 * a - 2 * t + 1) +
             0.5 * math.sin(5 * a + t + 2)) /
         2.5;
     final woken = scene.still ? 1.0 : math.min(1.0, time * 4);
-    var off = 7 + amplitude * (0.5 + 0.5 * sway) * woken;
-    double away(int mouth) {
-      final d = (i - mouth).abs();
-      return math.min(d, n - d) * around / n;
-    }
+    return 7 + amplitude * (0.5 + 0.5 * sway) * woken;
+  }
 
-    for (final (mouth, life, _) in loose) {
-      final d = away(mouth);
-      if (d > 130) continue;
-      var wave = _ripple(life, d);
+  /// How far it stands out with the [loose] ones about.
+  double _heightAt(
+    int i,
+    List<(_Drop, double)> loose,
+    List<(_Drop, int, double)> holds,
+  ) {
+    var off = _swayAt(i, scene.time);
+    for (final (drop, age) in loose) {
+      var wave = _ripple(drop, age, i);
       if (wave == 0) continue;
-      // Rings from one drop do not shake another that is holding on.
-      for (final (other, age, _) in loose) {
-        if (other == mouth) continue;
-        final x = away(other) / 30;
-        if (x > 3) continue;
-        wave *= 1 - _hold(age) * math.exp(-x * x);
+      // What one drop stirs up does not shake another that is holding on.
+      for (final (other, at, firmly) in holds) {
+        if (other == drop) continue;
+        final x = math.max(0, _apart(i, at) - 16) / 24;
+        if (x < 3) wave *= 1 - firmly * math.exp(-x * x);
       }
       off += wave;
     }
@@ -2510,7 +2652,7 @@ class _LiquidPainter extends _EffectPainter {
     final n = _edge.length;
     Offset at(int i) {
       final (p, out) = _edge[i % n];
-      return p + out * heights(i % n);
+      return p + out * (heights(i % n) - _out);
     }
 
     final reach = math.max(1, (14 * n / around).round());
@@ -2529,48 +2671,30 @@ class _LiquidPainter extends _EffectPainter {
     return _Mouth(foot, up, bend);
   }
 
-  /// The mouth at point [from] as it was, or will be, at [time].
-  _Mouth _mouthThen(int from, double time) {
-    final loose = _dropsAt(time);
-    return _mouthAt(from, (i) => _heightAt(i, time, loose));
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     final n = _edge.length;
     if (n == 0) return;
     final loose = _dropsAt(scene.time);
-    final heights = [
-      for (var i = 0; i < n; i++) _heightAt(i, scene.time, loose),
-    ];
+    final holds = _holds(loose);
+    final heights = [for (var i = 0; i < n; i++) _heightAt(i, loose, holds)];
     Offset at(int i, double inset) {
       final (p, out) = _edge[i];
-      return p + out * (heights[i] - inset);
+      return p + out * (heights[i] - _out - inset);
     }
 
     final body = _EffectPainter.smooth([for (var i = 0; i < n; i++) at(i, 0)]);
     final shapes = <Path>[];
     final beads = <(Offset, double)>[];
     final crumbs = Path();
-    for (final (from, life, seed) in loose) {
-      if (life >= _sunk) continue;
-      final mouth = _mouthAt(from, (i) => heights[i]);
-      final radius = 5 + 2.2 * _EffectPainter.noise(seed + 40);
-      if (life >= _snap && life < _touch) {
-        // In the air it has nothing to do with the edge, however that moves:
-        // it was thrown from where the neck broke, to where it comes down.
-        _fly(
-          mouth,
-          _flightOf(seed, from, scene.time - life, radius),
-          life,
-          radius,
-          _EffectPainter.noise(seed + 8) - 0.5,
-          shapes,
-          beads,
-          crumbs,
-        );
-      } else {
-        _cling(mouth, life, radius, shapes, beads);
+    for (final (drop, age) in loose) {
+      if (age < drop.snap || (age >= drop.touch && age < drop.sunk)) {
+        final at = age < drop.snap ? drop.from : drop.to!;
+        _cling(_mouthAt(at, (i) => heights[i]), drop, age, shapes, beads);
+      } else if (age < drop.touch) {
+        // In the air it has nothing to do with the edge, however that moves.
+        final stump = _mouthAt(drop.from, (i) => heights[i]);
+        _fly(stump, drop, age, shapes, beads, crumbs);
       }
     }
 
@@ -2636,34 +2760,36 @@ class _LiquidPainter extends _EffectPainter {
   /// How far out the middle of a drop is when its neck breaks, in radii.
   static const _far = 3.3;
 
+  /// How far out it is when it has swollen and is about to be drawn away.
+  static const _ready = 0.9;
+
   /// Adds a drop that hangs on to the edge — on its way out or going under —
   /// to [shapes], and its highlight to [beads].
   void _cling(
     _Mouth mouth,
-    double life,
-    double radius,
+    _Drop drop,
+    double age,
     List<Path> shapes,
     List<(Offset, double)> beads,
   ) {
-    final far = radius * _far;
-    const loose = 9.0;
-    final ready = mouth.neck(radius * 0.9, radius, loose);
-
-    if (life < _snap) {
+    final radius = drop.radius;
+    if (age < drop.snap) {
+      final loose = radius * 1.5;
       final double height, fillet;
-      if (life < _swollen) {
+      if (age < drop.swollen) {
         // It swells out of the edge, which slopes up to it on all sides.
-        final t = _EffectPainter.ramp(life, 0, _swollen);
-        height = radius * (-1 + 1.9 * t);
+        final t = _EffectPainter.ramp(age, 0, drop.swollen);
+        height = radius * (-1 + (1 + _ready) * t);
         fillet = loose;
       } else {
-        // And is drawn away. The neck gives slowly and then all at once.
-        final t = (life - _swollen) / (_snap - _swollen);
-        height = radius * 0.9 + (far - radius * 0.9) * t * (0.55 + 0.45 * t);
+        // And is drawn away, faster and faster, as the neck gives.
+        final t = (age - drop.swollen) / (drop.snap - drop.swollen);
+        height = radius * (_ready + (_far - _ready) * t * t);
         fillet = mouth.fillet(
           height,
           radius,
-          ready * math.pow(1 - t, 0.66).toDouble(),
+          mouth.neck(radius * _ready, radius, loose) *
+              math.pow(1 - t, 0.66).toDouble(),
         );
       }
       if (mouth.join(height, radius, fillet) case final path?) {
@@ -2677,10 +2803,10 @@ class _LiquidPainter extends _EffectPainter {
     }
 
     // It touches, the bridge flies open, and it goes under.
-    final t = (life - _touch) / (_sunk - _touch);
+    final t = (age - drop.touch) / (drop.sunk - drop.touch);
     // At the speed it came in with, so that it does not stop on the surface.
     final height = radius * (1 - 2 * Curves.easeOutSine.transform(t));
-    final fillet = 0.4 + 9 * math.pow(t, 0.6);
+    final fillet = 0.4 + radius * 1.5 * math.pow(t, 0.6);
     if (mouth.join(height, radius, fillet) case final path?) {
       shapes.add(path);
       beads.add((
@@ -2695,33 +2821,28 @@ class _LiquidPainter extends _EffectPainter {
   /// stands on [mouth].
   void _fly(
     _Mouth mouth,
-    _Flight flight,
-    double life,
-    double radius,
-    double lean,
+    _Drop drop,
+    double age,
     List<Path> shapes,
     List<(Offset, double)> beads,
     Path crumbs,
   ) {
-    final (:launch, :landing, :fillet, :broke, :side) = flight;
+    final _Drop(:radius, :launch, :fillet, :broke, :side) = drop;
     final far = radius * _far;
-    final t = (life - _snap) / (_touch - _snap);
-    final since = life - _snap;
-    // Off it goes, slows, and falls back faster and faster.
-    final from = launch.out(far), to = landing.out(radius);
-    final lift = math.sin(t * math.pi);
-    var up = launch.up + (landing.up - launch.up) * t;
-    up = up / math.max(1e-6, up.distance);
-    final along = Offset(-up.dy, up.dx);
-    final c =
-        from +
-        (to - from) * (t * t) +
-        up * (radius * 3.2 * lift) +
-        along * (lift * lean * 26);
+    final since = age - drop.snap;
+    final floor = scene.screen.height - scene.spotlight.rect.top + radius;
+    final c = _thrown(drop.away, drop.thrown, since);
+    if (c.dy > floor) return;
+    final up = launch.up, along = launch.along;
     // The tail it tore off with is pulled in, and it rings like a bell.
-    final tail = math.exp(-since * 42);
+    final tail = math.exp(-since * 14);
+    // A small drop rings faster than a big one, and is sooner round.
+    final tight = math.pow(6 / radius, 1.5).toDouble();
     final wobble =
-        0.2 * math.exp(-since * 11) * math.sin(since * 82) * (1 - tail);
+        0.2 *
+        math.exp(-since * 3 * tight) *
+        math.sin(since * 24 * tight) *
+        (1 - tail);
     final turn = Matrix4.translationValues(c.dx, c.dy, 0)
       ..rotateZ(up.direction)
       ..scaleByDouble(radius * (1 + wobble), radius * (1 - wobble), 1, 1);
@@ -2758,15 +2879,11 @@ class _LiquidPainter extends _EffectPainter {
           mouth.spike(broke * tail, side * mouth.bend / (mouth.bend + fillet)),
         );
     }
-    // A neck that breaks leaves a bead of its own, too small to get away.
-    final fall = since / 0.075;
-    if (fall < 1) {
-      crumbs.addOval(
-        Rect.fromCircle(
-          center: Offset.lerp(launch.out(broke), mouth.foot, fall * fall)!,
-          radius: radius * 0.2,
-        ),
-      );
+    // A neck that breaks leaves a bead of its own, with less of a push.
+    final bead = _thrown(launch.out(broke), drop.thrown * 0.35, since);
+    final over = bead - mouth.foot;
+    if (bead.dy < floor && over.dx * mouth.up.dx + over.dy * mouth.up.dy > 0) {
+      crumbs.addOval(Rect.fromCircle(center: bead, radius: radius * 0.2));
     }
   }
 
@@ -2827,15 +2944,49 @@ class _LiquidPainter extends _EffectPainter {
   }
 }
 
-/// What a drop in the air was thrown from and comes down to, and the neck it
-/// broke: the arc that made it, and how high and how far aside that stood.
-typedef _Flight = ({
-  _Mouth launch,
-  _Mouth landing,
-  double fillet,
-  double broke,
-  double side,
-});
+/// All there is to know of a drop, in seconds from when it begins to swell and
+/// in pixels.
+class _Drop {
+  const _Drop({
+    required this.radius,
+    required this.wait,
+    required this.swollen,
+    required this.snap,
+    required this.touch,
+    required this.sunk,
+    required this.from,
+    required this.to,
+    required this.launch,
+    required this.away,
+    required this.thrown,
+    required this.fillet,
+    required this.broke,
+    required this.side,
+  });
+
+  final double radius;
+
+  /// How long after its turn it begins.
+  final double wait;
+
+  /// When it has swollen out of the edge, when its neck breaks, when it touches
+  /// the edge again and when it is under. The last two never come for one that
+  /// falls past.
+  final double swollen, snap, touch, sunk;
+
+  /// The points of the edge it leaves by and comes down at.
+  final int from;
+  final int? to;
+
+  /// The edge as it was when the neck broke, where the drop was then, and how
+  /// fast it was going.
+  final _Mouth launch;
+  final Offset away, thrown;
+
+  /// The neck at that moment: the arc that made it, and how high and how far
+  /// aside that stood.
+  final double fillet, broke, side;
+}
 
 /// The spot on a liquid's edge a drop leaves by.
 ///

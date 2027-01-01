@@ -14,10 +14,14 @@ A themeable widget library for Flutter, built around design tokens and
 context-free feedback APIs. Inspired by [Ant Design](https://ant.design) — see
 [Acknowledgements](#acknowledgements).
 
+<p align="center">
+  <a href="https://interdev7.github.io/seed_ui/"><img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/screenshots/overview.webp" width="820" alt="A page built with seed_ui, in the light theme and in the dark one"></a>
+</p>
+
 ### ▶ [Try every component in your browser](https://interdev7.github.io/seed_ui/)
 
-The gallery below runs the real widgets — switch the theme, resize the window,
-open a drawer.
+The gallery runs the real widgets — switch the theme, resize the window, open a
+drawer.
 
 - **Token-driven theming.** Every color, size and motion value is derived from
   a small set of seeds. Change `colorPrimary` and the whole kit follows — see
@@ -30,16 +34,30 @@ open a drawer.
   selection toolbar — come from `material_ui` and `cupertino_ui`, the packages
   Material and Cupertino moved into in Flutter 3.47.
 
+### Product tours with a character
+
+Twenty-three effects to draw round a [tour](doc/data_display/tour.md)'s
+spotlight, with no dependencies. Press one to see it live, or
+[look at them all](doc/data_display/tour_effects.md).
+
+<p align="center">
+  <a href="https://interdev7.github.io/seed_ui/#/demo/tour?effect=cat"><img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/cat.webp" width="380" alt="TourCat"></a>
+  <a href="https://interdev7.github.io/seed_ui/#/demo/tour?effect=liquid"><img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/liquid.webp" width="380" alt="TourLiquid"></a>
+  <a href="https://interdev7.github.io/seed_ui/#/demo/tour?effect=lightning"><img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/lightning.webp" width="380" alt="TourLightning"></a>
+  <a href="https://interdev7.github.io/seed_ui/#/demo/tour?effect=orbit"><img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/orbit.webp" width="380" alt="TourOrbit"></a>
+</p>
+
 ## Installation
 
 ```yaml
 dependencies:
-  seed_ui: ^0.34.0
+  seed_ui: ^0.34.1
+  material_ui: ^1.11.1 # MaterialApp and Scaffold, as of Flutter 3.47
 ```
 
 ## Getting started
 
-Two pieces of wiring, both optional-but-recommended:
+Put a component on the screen. There is nothing to set up:
 
 ```dart
 import 'package:material_ui/material_ui.dart';
@@ -52,33 +70,75 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kit = ThemeData(dark: isDark);
-
-    return ConfigProvider(
-      theme: ThemeData(
-        token: const SeedToken(colorPrimary: Color(0xFF1677FF)),
-      ),
-      child: MaterialApp(
-        theme: kit.materialTheme,
-        navigatorKey: UiKit.navigatorKey,
-        home: const HomePage(),
+    return MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Button(
+            variant: ButtonVariant.solid,
+            color: ButtonColor.primary,
+            onPressed: () {},
+            child: const Text('Hello'),
+          ),
+        ),
       ),
     );
   }
 }
 ```
 
+### Your colours, a dark theme and messages
+
+`ConfigProvider` supplies the theme: change `colorPrimary` and every component
+follows. Without it, components use the default theme.
+
+`UiKit.navigatorKey` is what lets `message` and `notification` be called from
+anywhere. It is **required** if you use them: they draw into the root
+navigator's overlay, and the key is how they find it. Without it they assert in
+debug mode.
+
+```dart
+import 'package:material_ui/material_ui.dart' hide ThemeData;
+import 'package:seed_ui/seed_ui.dart';
+
+void main() => runApp(const MyApp());
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeData(
+      token: const SeedToken(colorPrimary: Color(0xFF722ED1)),
+      dark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+    );
+
+    return ConfigProvider(
+      theme: theme,
+      child: MaterialApp(
+        theme: theme.materialTheme,
+        navigatorKey: UiKit.navigatorKey,
+        home: Scaffold(
+          body: Center(
+            child: Button(
+              variant: ButtonVariant.solid,
+              color: ButtonColor.primary,
+              onPressed: () => message.success('Saved'),
+              child: const Text('Save'),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+### Languages
+
 Forty-nine languages ship with the kit, and it follows your app's locale through
 an ordinary `LocalizationsDelegate` — so `intl`, `easy_localization` and the
 rest work with it while `seed_ui` depends on none of them. See
 [Localization](doc/localization.md).
-
-`ConfigProvider` supplies the theme. Widgets fall back to the default
-theme without it, so it is optional.
-
-`UiKit.navigatorKey` is **required** if you call `message` or
-`notification`: those APIs render into the root navigator's overlay, and the
-key is how they find it. Without it they assert in debug mode.
 
 ## Components
 

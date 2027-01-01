@@ -14,7 +14,11 @@ import 'package:seed_ui/seed_ui.dart';
 import '../group.dart';
 
 class TourDemo extends StatefulWidget {
-  const TourDemo({super.key});
+  const TourDemo({super.key, this.effect});
+
+  /// The effect to open with, for a link straight to it: `cat`, `new_year` or
+  /// `TourCat`. Null, or a name that is not there, opens nothing.
+  final String? effect;
 
   @override
   State<TourDemo> createState() => _TourDemoState();
@@ -56,6 +60,35 @@ class _TourDemoState extends State<TourDemo> {
   double _gap = 6;
 
   int _uploads = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _playNamed();
+  }
+
+  @override
+  void didUpdateWidget(TourDemo old) {
+    super.didUpdateWidget(old);
+    if (widget.effect != old.effect) _playNamed();
+  }
+
+  /// Plays the effect the page was opened for, once its target is laid out.
+  void _playNamed() {
+    final name = widget.effect;
+    if (name == null) return;
+    String plain(String s) => s
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z]'), '')
+        .replaceFirst(RegExp('^tour'), '');
+    final index = _effectSteps.indexWhere(
+      (step) => plain((step.title! as Text).data!) == plain(name),
+    );
+    if (index < 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _effects.open(index);
+    });
+  }
 
   @override
   void dispose() {

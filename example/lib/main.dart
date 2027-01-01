@@ -192,12 +192,15 @@ class _DemoAppState extends State<DemoApp> {
             routes: [
               GoRoute(
                 path: 'demo/:id',
+                // A mistyped link goes to the list, not to whichever demo
+                // happens to be first in it.
+                redirect: (context, state) =>
+                    demos.any((d) => d.id == state.pathParameters['id'])
+                    ? null
+                    : '/',
                 builder: (context, state) {
                   final id = state.pathParameters['id'];
-                  final demo = demos.firstWhere(
-                    (d) => d.id == id,
-                    orElse: () => demos.first,
-                  );
+                  final demo = demos.firstWhere((d) => d.id == id);
                   return DemoPage(demo: demo);
                 },
               ),
@@ -472,7 +475,14 @@ final List<Demo> demos = [
   Demo('listy', 'Listy', (_) => const ListyDemo()),
   Demo('steps', 'Steps', (_) => const StepsDemo()),
   Demo('timeline', 'Timeline', (_) => const TimelineDemo()),
-  Demo('tour', 'Tour', (_) => const TourDemo()),
+  // `/demo/tour?effect=cat` opens with that effect playing.
+  Demo(
+    'tour',
+    'Tour',
+    (context) => TourDemo(
+      effect: GoRouterState.of(context).uri.queryParameters['effect'],
+    ),
+  ),
   Demo('switch', 'Switch', (_) => const SwitchDemo()),
   Demo('upload', 'Upload', (_) => const UploadDemo()),
   Demo('select', 'Select', (_) => const SelectDemo()),

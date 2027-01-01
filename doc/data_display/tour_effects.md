@@ -12,31 +12,33 @@ TourStep(
 )
 ```
 
+Press a name to see it live in your browser.
+
 | | Effect | What it does | Moves |
 | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/pulse.webp" width="240" alt="TourPulse"> | `TourPulse` | Waves leave the edge and fade | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/beam.webp" width="240" alt="TourBeam"> | `TourBeam` | A streak of light runs round the edge | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/sparkles.webp" width="240" alt="TourSparkles"> | `TourSparkles` | Four-pointed stars twinkle round it, each time elsewhere and of another size | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/arrow.webp" width="240" alt="TourArrow"> | `TourArrow` | A hand-drawn arrow loops its way in, then nudges | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/marker.webp" width="240" alt="TourMarker"> | `TourMarker` | A loop drawn round it as if with a marker | once |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/focus.webp" width="240" alt="TourFocus"> | `TourFocus` | Camera brackets close on it and lock with a flash | once |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/orbit.webp" width="240" alt="TourOrbit"> | `TourOrbit` | Little planets pass behind the target and in front | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/lightning.webp" width="240" alt="TourLightning"> | `TourLightning` | Electric arcs crackle along the edge | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/rhythm.webp" width="240" alt="TourRhythm"> | `TourRhythm` | An equaliser wrapped round it dances to a beat | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/vine.webp" width="240" alt="TourVine"> | `TourVine` | A vine grows round it, with leaves and flowers | once |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/stage.webp" width="240" alt="TourStage"> | `TourStage` | Two stage lights sweep the screen and lock on it | once |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/plane.webp" width="240" alt="TourPlane"> | `TourPlane` | A paper plane circles in, trailing dashes, and lands | once |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/tap.webp" width="240" alt="TourTap"> | `TourTap` | A hand shows the gesture: tap, double tap, hold, swipe | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/countdown.webp" width="240" alt="TourCountdown"> | `TourCountdown` | A ring runs out as the step's time does | with [`autoplay`](tour.md#a-tour-that-plays-itself) |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/confetti.webp" width="240" alt="TourConfetti"> | `TourConfetti` | Confetti bursts from behind it and falls | once, and is gone |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/liquid.webp" width="240" alt="TourLiquid"> | `TourLiquid` | The edge is a liquid: drops of all sizes break off, fly in an arc and sink back | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/portal.webp" width="240" alt="TourPortal"> | `TourPortal` | Particles are drawn into it along a spiral | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/fireflies.webp" width="240" alt="TourFireflies"> | `TourFireflies` | Fireflies gather, settle on the edge and glimmer | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/comic.webp" width="240" alt="TourComic"> | `TourComic` | A comic-book burst, with a word if you like | once |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/snow.webp" width="240" alt="TourSnow"> | `TourSnow` | Snow falls past it and settles on top | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/new_year.webp" width="240" alt="TourNewYear"> | `TourNewYear` | A string of lights, a red hat and fireworks | until `cycles` |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/pixel.webp" width="240" alt="TourPixel"> | `TourPixel` | Pixels put its outline together | once |
-| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/cat.webp" width="240" alt="TourCat"> | `TourCat` | A cat looks out from behind it and pats the edge | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/pulse.webp" width="240" alt="TourPulse"> | [`TourPulse`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=pulse) | Waves leave the edge and fade | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/beam.webp" width="240" alt="TourBeam"> | [`TourBeam`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=beam) | A streak of light runs round the edge | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/sparkles.webp" width="240" alt="TourSparkles"> | [`TourSparkles`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=sparkles) | Four-pointed stars twinkle round it, each time elsewhere and of another size | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/arrow.webp" width="240" alt="TourArrow"> | [`TourArrow`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=arrow) | A hand-drawn arrow loops its way in, then nudges | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/marker.webp" width="240" alt="TourMarker"> | [`TourMarker`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=marker) | A loop drawn round it as if with a marker | once |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/focus.webp" width="240" alt="TourFocus"> | [`TourFocus`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=focus) | Camera brackets close on it and lock with a flash | once |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/orbit.webp" width="240" alt="TourOrbit"> | [`TourOrbit`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=orbit) | Little planets pass behind the target and in front | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/lightning.webp" width="240" alt="TourLightning"> | [`TourLightning`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=lightning) | Electric arcs crackle along the edge | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/rhythm.webp" width="240" alt="TourRhythm"> | [`TourRhythm`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=rhythm) | An equaliser wrapped round it dances to a beat | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/vine.webp" width="240" alt="TourVine"> | [`TourVine`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=vine) | A vine grows round it, with leaves and flowers | once |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/stage.webp" width="240" alt="TourStage"> | [`TourStage`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=stage) | Two stage lights sweep the screen and lock on it | once |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/plane.webp" width="240" alt="TourPlane"> | [`TourPlane`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=plane) | A paper plane circles in, trailing dashes, and lands | once |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/tap.webp" width="240" alt="TourTap"> | [`TourTap`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=tap) | A hand shows the gesture: tap, double tap, hold, swipe | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/countdown.webp" width="240" alt="TourCountdown"> | [`TourCountdown`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=countdown) | A ring runs out as the step's time does | with [`autoplay`](tour.md#a-tour-that-plays-itself) |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/confetti.webp" width="240" alt="TourConfetti"> | [`TourConfetti`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=confetti) | Confetti bursts from behind it and falls | once, and is gone |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/liquid.webp" width="240" alt="TourLiquid"> | [`TourLiquid`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=liquid) | The edge is a liquid: drops of all sizes break off, fly in an arc and sink back | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/portal.webp" width="240" alt="TourPortal"> | [`TourPortal`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=portal) | Particles are drawn into it along a spiral | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/fireflies.webp" width="240" alt="TourFireflies"> | [`TourFireflies`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=fireflies) | Fireflies gather, settle on the edge and glimmer | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/comic.webp" width="240" alt="TourComic"> | [`TourComic`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=comic) | A comic-book burst, with a word if you like | once |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/snow.webp" width="240" alt="TourSnow"> | [`TourSnow`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=snow) | Snow falls past it and settles on top | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/new_year.webp" width="240" alt="TourNewYear"> | [`TourNewYear`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=new_year) | A string of lights, a red hat and fireworks | until `cycles` |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/pixel.webp" width="240" alt="TourPixel"> | [`TourPixel`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=pixel) | Pixels put its outline together | once |
+| <img src="https://raw.githubusercontent.com/interdev7/seed_ui/main/doc/effects/cat.webp" width="240" alt="TourCat"> | [`TourCat`](https://interdev7.github.io/seed_ui/#/demo/tour?effect=cat) | A cat looks out from behind it and pats the edge | until `cycles` |
 
 ## Properties
 

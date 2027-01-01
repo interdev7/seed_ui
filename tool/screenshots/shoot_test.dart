@@ -25,6 +25,11 @@ const _orders = [
 ];
 
 void main() {
+  // The first thing the README shows: one page with a bit of everything.
+  testWidgets('overview', (tester) async {
+    await shoot(tester, 'overview', size: const Size(640, 570), _overview);
+  });
+
   testWidgets('table', (tester) async {
     await shoot(
       tester,
@@ -198,3 +203,120 @@ void main() {
     );
   });
 }
+
+Widget _overview() => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    Row(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Segmented<String>(
+              value: 'week',
+              onChanged: (_) {},
+              options: const [
+                SegmentedOption(value: 'day', label: 'Day'),
+                SegmentedOption(value: 'week', label: 'Week'),
+                SegmentedOption(value: 'month', label: 'Month'),
+              ],
+            ),
+          ),
+        ),
+        Button(onPressed: () {}, child: const Text('Export')),
+        const SizedBox(width: 8),
+        Button(
+          variant: ButtonVariant.solid,
+          color: ButtonColor.primary,
+          onPressed: () {},
+          child: const Text('New order'),
+        ),
+      ],
+    ),
+    const SizedBox(height: 16),
+    const Alert(
+      type: StatusType.success,
+      showIcon: true,
+      message: Text('Your order has been shipped'),
+    ),
+    const SizedBox(height: 16),
+    const Steps(
+      current: 1,
+      items: [
+        StepItem(title: Text('Paid')),
+        StepItem(title: Text('Shipped')),
+        StepItem(title: Text('Delivered')),
+      ],
+    ),
+    const SizedBox(height: 16),
+    Table<_Order>(
+      data: _orders.take(3).toList(),
+      rowKey: (o) => o.ref,
+      bordered: true,
+      pagination: null,
+      selection: TableSelection<_Order>(defaultSelected: [_orders[0]]),
+      columns: [
+        TableColumn(title: const Text('Order'), value: (o) => o.ref),
+        TableColumn(
+          title: const Text('Customer'),
+          value: (o) => o.customer,
+          sorter: (a, b) => a.customer.compareTo(b.customer),
+        ),
+        TableColumn(
+          title: const Text('Status'),
+          value: (o) => o.status,
+          width: 120,
+          builder: (context, o, i) => Tag(
+            color: o.status == 'Paid' ? TagColor.success : TagColor.warning,
+            child: Text(o.status),
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: 16),
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Card(
+            title: const Text('Delivery'),
+            child: SizedBox(
+              height: 68,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Input(defaultValue: 'Lisbon'),
+                  Row(
+                    children: [
+                      Switch(defaultValue: true, onChanged: (_) {}),
+                      const SizedBox(width: 8),
+                      const Text('Express'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Card(
+            title: const Text('This week'),
+            child: SizedBox(
+              height: 68,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Progress(percent: 0.68),
+                  Slider(defaultValue: 40, onChanged: (_) {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ],
+);

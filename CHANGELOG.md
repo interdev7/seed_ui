@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.34.1
+
+### Fixed
+
+- The README's first example did not compile when pasted into an empty project.
+  It is now one button with nothing to set up; the theme, the dark theme and
+  messages come in a second example. Both are compiled and run by the tests.
+
+### Documentation
+
+- The README opens with a picture of the kit in both themes and shows four of
+  the tour effects at work.
+- Every tour effect has a link that opens the gallery with it playing:
+  `/demo/tour?effect=cat`.
+
 ## 0.34.0
 
 ### Added
